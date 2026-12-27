@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#060e19" />
+  <title>宏觀真實估值監測站 v5｜左：香港樓市・右：美國股市</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #060e19;
+      --bg-panel: #0b1727;
+      --bg-card: #102035;
+      --bg-card-alt: #142842;
+      --border: #1e3756;
+      --text-main: #ecf4ff;
+      --text-sub: #92aecb;
+      --red: #ff4d4f;
+      --orange: #ffa940;
+      --lgreen: #73d13d;
+      --dgreen: #13c2c2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+      padding-bottom: 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .master-bar {
+      position: sticky; top: 0; z-index: 80;
+      background: rgba(5, 11, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-badge {
+      background: linear-gradient(135deg, #d4571a, #f08c2b);
+      color: #fff; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 4px;
+    }
+    .brand-title { font-size: 16px; font-weight: 800; }
+    .sync-pill {
+      font-size: 11px; color: #82c6ff;
+      background: rgba(24, 128, 216, 0.16); border: 1px solid rgba(64, 169, 255, 0.35);
+      padding: 3px 9px; border-radius: 99px;
+    }
+    .view-controls { display: flex; gap: 6px; }
+    .view-btn {
+      padding: 6px 11px; border-radius: 6px; border: 1px solid #254467;
+      background: #0c1a2c; color: var(--text-sub); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .view-btn.active { background: #1769b5; color: #fff; border-color: #5cbaff; }
+
+    /* 9行 Subgrid 像素級左右鎖定對齊架構 */
+    .split-workspace {
+      max-width: 1740px; margin: 0 auto; padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(9, auto);
+      column-gap: 14px;
+      row-gap: 10px;
+    }
+    .market-col {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-width: 0;
+      grid-row: 1 / span 9;
+      display: grid;
+      grid-template-rows: subgrid;
+      row-gap: 10px;
+    }
+    #col-hk { grid-column: 1; }
+    #col-us { grid-column: 2; }
+
+    /* 單欄放大模式或手機窄螢幕自動轉垂直排列 */
+    .split-workspace.mode-hk,
+    .split-workspace.mode-us {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+    }
+    .split-workspace.mode-hk #col-us { display: none; }
+    .split-workspace.mode-us #col-hk { display: none; }
+    .split-workspace.mode-hk .market-col,
+    .split-workspace.mode-us .market-col {
+      grid-column: 1 !important;
+      grid-row: auto !important;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    @media (max-width: 980px) {
+      .split-workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+      }
+      .market-col {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+    }
+
+    /* Row 1: 頂部公式橫幅 */
+    .tv-banner {
+      border-radius: 9px; padding: 11px 13px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .tv-banner.hk-theme {
+      background: linear-gradient(90deg, #6e270b 0%, #a84214 55%, #7c2e0e 100%);
+      border: 1px solid #f0883e;
+    }
+    .tv-banner.us-theme {
+      background: linear-gradient(90deg, #0a467d 0%, #146ec0 55%, #0c5291 100%);
+      border: 1px solid #49a7f5;
+    }
+    .tv-title-group { display: flex; align-items: center; gap: 9px; }
+    .tv-tag {
+      border: 1.5px solid rgba(255,255,255,0.88); border-radius: 4px;
+      padding: 2px 5px; font-size: 11px; line-height: 1.15; font-weight: 700; text-align: center;
+    }
+    .tv-main-name { font-size: 17.5px; font-weight: 800; }
+    .formula-pill {
+      font-size: 11.5px; font-weight: 700;
+      background: rgba(0,0,0,0.24); padding: 5px 9px; border-radius: 6px; line-height: 1.35;
+    }
+
+    /* Row 2: 檢視工具列 */
+    .sub-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .scope-pill {
+      padding: 5px 10px; border-radius: 99px; border: 1px solid #2b4c73;
+      background: #0d1c2f; color: var(--text-sub); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .scope-pill.active { background: #d8621c; color: #fff; border-color: #ffa940; }
+    .us-chip {
+      background: #0d1c2f; border: 1px solid #244366; border-radius: 99px;
+      padding: 5px 10px; font-size: 11.5px; color: #cfe4ff; font-weight: 600;
+    }
+
+    /* Row 3: Hero 狀態與四字方框印章 */
+    .hero-panel {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .hero-left { flex: 1; min-width: 210px; }
+    .hero-left .desc-line { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; line-height: 1.4; }
+    .hero-left .z-headline { font-size: 16px; font-weight: 800; margin-bottom: 9px; }
+    .stamp-boxes { display: inline-flex; gap: 5px; }
+    .stamp-char {
+      width: 36px; height: 36px; border: 2.5px solid var(--red); border-radius: 4px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
+    }
+    .hero-right { text-align: right; }
+    .hero-right .asof { font-size: 11.5px; color: var(--text-sub); font-weight: 600; }
+    .hero-right .big-score {
+      display: inline-block; margin-top: 4px; color: #fff;
+      font-size: 24px; font-weight: 900; padding: 4px 10px; border-radius: 6px;
+    }
+    .hero-right .sub-anchor { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+
+    /* Row 4: 4格隱含變幅速算卡 */
+    .implied-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    @media (max-width: 560px) { .implied-grid { grid-template-columns: repeat(2, 1fr); } }
+    .imp-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .imp-card .lbl { font-size: 11px; color: var(--text-sub); }
+    .imp-card .target-lvl { font-size: 13px; font-weight: 700; margin: 2px 0; }
+    .imp-card .move { font-size: 13px; font-weight: 800; }
+
+    /* Row 5, 6, 9: 圖表卡 */
+    .chart-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 6px 5px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .chart-header {
+      padding: 2px 8px 5px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--text-sub); font-weight: 600;
+    }
+    .main-plot { width: 100%; height: 345px; }
+    .sub-plot { width: 100%; height: 220px; }
+    .bottom-plot { width: 100%; height: 215px; }
+
+    /* Row 7: 下半部標題列 */
+    .sub-block-title {
+      padding-top: 4px; display: flex; justify-content: space-between; align-items: baseline;
+      flex-wrap: wrap; gap: 4px;
+    }
+    .sub-block-title h3 { font-size: 14.5px; font-weight: 800; color: #fff; }
+    .sub-block-title span { font-size: 11px; color: var(--text-sub); }
+
+    /* Row 8: 左邊港九新界 3 Part vs 右邊美股7大歷史頂底對照矩陣 (自動等高拍齊) */
+    .region-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 100%; }
+    @media (max-width: 640px) { .region-grid { grid-template-columns: 1fr; } }
+    .reg-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 9px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .reg-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .reg-name { font-size: 14px; font-weight: 800; }
+    .reg-tag { font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; }
+    .reg-stats {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;
+      background: var(--bg-card-alt); padding: 6px; border-radius: 6px; font-size: 11px;
+    }
+    .reg-stats .k { color: var(--text-sub); font-size: 10.5px; }
+    .reg-stats .v { font-weight: 800; font-size: 12px; margin-top: 1px; }
+    .mini-plot { width: 100%; height: 142px; }
+    .mini-btn {
+      width: 100%; padding: 6px; border-radius: 5px; border: 1px solid #355982;
+      background: #10243b; color: #ffa940; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn:hover { background: #173454; }
+
+    .matrix-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .matrix-table th, .matrix-table td {
+      padding: 7px 8px; border-bottom: 1px solid #1a314d; text-align: right;
+    }
+    .matrix-table th:first-child, .matrix-table td:first-child { text-align: left; }
+    .matrix-table th { color: var(--text-sub); font-weight: 700; background: #0d1b2d; }
+    .fair-cape-note {
+      background: var(--bg-card-alt); border: 1px solid #24456b; border-radius: 7px;
+      padding: 8px 10px; font-size: 11.5px; color: #cfe4ff; line-height: 1.45;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+
+    .footer {
+      max-width: 1740px; margin: 8px auto 0; padding: 0 16px;
+      font-size: 11.5px; color: #6884a3; text-align: center; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="master-bar">
+    <div class="brand-wrap">
+      <span class="brand-badge">v5 無GDP純現金流版</span>
+      <span class="brand-title">宏觀真實估值監測站｜左：香港樓市・右：美國股市</span>
+      <span class="sync-pill" id="syncBadge">模式：內置校準基線（放上雲端後每日自動同步最新 data.json）</span>
+    </div>
+    <div class="view-controls">
+      <button class="view-btn active" id="vbtn-split" onclick="setLayoutMode('split')">◫ 左右拍齊同屏</button>
+      <button class="view-btn" id="vbtn-hk" onclick="setLayoutMode('hk')">🇭🇰 單看樓市</button>
+      <button class="view-btn" id="vbtn-us" onclick="setLayoutMode('us')">🇺🇸 單看美股</button>
+    </div>
+  </header>
+
+  <main class="split-workspace" id="workspace">
+    <!-- ==================== 左欄 (9行嚴格對齊)：香港樓市 ==================== -->
+    <section class="market-col" id="col-hk">
+      <!-- Row 1 -->
+      <div class="tv-banner hk-theme">
+        <div class="tv-title-group">
+          <div class="tv-tag">港樓<br>v5模型</div>
+          <div class="tv-main-name" id="hkBannerTitle">香港樓市真實估值指數</div>
+        </div>
+        <div class="formula-pill">45% 月供佔入息(DSR) ＋ 35% 按揭息差地心吸力 ＋ 20% 樓價入息比｜公允＝100點</div>
+      </div>
+      <!-- Row 2 -->
+      <div class="sub-toolbar">
+        <span style="font-size:11.5px;color:var(--text-sub);font-weight:700;">左圖檢視：</span>
+        <button class="scope-pill active" id="hkpill-overall" onclick="selectHkScope('overall')">全港整體</button>
+        <button class="scope-pill" id="hkpill-hk_island" onclick="selectHkScope('hk_island')">港島區</button>
+        <button class="scope-pill" id="hkpill-kowloon" onclick="selectHkScope('kowloon')">九龍區</button>
+        <button class="scope-pill" id="hkpill-new_territories" onclick="selectHkScope('new_territories')">新界區</button>
+      </div>
+      <!-- Row 3 -->
+      <div class="hero-panel">
+        <div class="hero-left">
+          <div class="desc-line" id="hkDescLine">--</div>
+          <div class="z-headline" id="hkZHeadline">--</div>
+          <div class="stamp-boxes" id="hkStamps"></div>
+        </div>
+        <div class="hero-right">
+          <div class="asof" id="hkAsOf">----/--</div>
+          <div class="big-score" id="hkBigScore" style="background:#c95617;">-- 點</div>
+          <div class="sub-anchor">去QE正常息口公允值 = 100.0 點</div>
+        </div>
+      </div>
+      <!-- Row 4 -->
+      <div class="implied-grid" id="hkImpliedGrid"></div>
+      <!-- Row 5 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span id="hkMainChartTitle">港樓真實估值走勢與對數標準差通道 (1997–2026)</span>
+          <span>100點 = 0σ 去QE健康中樞</span>
+        </div>
+        <div id="hkMainChart" class="main-plot"></div>
+      </div>
+      <!-- Row 6 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>供款佔入息 DSR (黃線) vs 淨收租息差 Carry (紅綠柱)</span>
+          <span>綠柱＝真・供平過租｜紅柱＝供貴過租</span>
+        </div>
+        <div id="hkSubChart" class="sub-plot"></div>
+      </div>
+      <!-- Row 7 -->
+      <div class="sub-block-title">
+        <h3>📍 港島・九龍・新界 3 Part 分區拆解 (1997–2026)</h3>
+        <span>484呎標準單位・7成按揭・30年供款</span>
+      </div>
+      <!-- Row 8 -->
+      <div class="region-grid" id="hkRegionCards"></div>
+      <!-- Row 9 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>港島 vs 九龍 vs 新界：三區真實估值 Z-Score 同場對比</span>
+          <span>0σ = 各區去QE公允中樞</span>
+        </div>
+        <div id="hkCompareChart" class="bottom-plot"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 右欄 (9行嚴格對齊)：美國股市 ==================== -->
+    <section class="market-col" id="col-us">
+      <!-- Row 1 -->
+      <div class="tv-banner us-theme">
+        <div class="tv-title-group">
+          <div class="tv-tag">美股<br>v5模型</div>
+          <div class="tv-main-name">美股真實估值指數 (純盈利＋債息地心吸力)</div>
+        </div>
+        <div class="formula-pill">55% 席勒週期本益比(CAPE) ＋ 45% 10年美債風險溢價(ERP)｜公允＝100點</div>
+      </div>
+      <!-- Row 2 -->
+      <div class="sub-toolbar" id="usKpiStrip"></div>
+      <!-- Row 3 -->
+      <div class="hero-panel">
+        <div class="hero-left">
+          <div class="desc-line" id="usDescLine">--</div>
+          <div class="z-headline" id="usZHeadline">--</div>
+          <div class="stamp-boxes" id="usStamps"></div>
+        </div>
+        <div class="hero-right">
+          <div class="asof" id="usAsOf">----/--</div>
+          <div class="big-score" id="usBigScore" style="background:#1570c4;">-- 點</div>
+          <div class="sub-anchor">CAPE 20倍＋正常息差公允值 = 100.0 點</div>
+        </div>
+      </div>
+      <!-- Row 4 -->
+      <div class="implied-grid" id="usImpliedGrid"></div>
+      <!-- Row 5 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>美股真實估值走勢與對數標準差通道 (1960–2026)</span>
+          <span>完整計入美企全球盈利・剔除GDP錯配</span>
+        </div>
+        <div id="usMainChart" class="main-plot"></div>
+      </div>
+      <!-- Row 6 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>CAPE 盈利收益率 vs 10年美債息 及 ERP 淨息差 (紅綠柱)</span>
+          <span>紅柱＝無風險美債息高過盈利收益率</span>
+        </div>
+        <div id="usSubChart" class="sub-plot"></div>
+      </div>
+      <!-- Row 7 -->
+      <div class="sub-block-title">
+        <h3>🧭 美股 7 大歷史週期頂底息差對照表 (1968–2026)</h3>
+        <span>分辨「低息貴」與「高息債息抽血貴」</span>
+      </div>
+      <!-- Row 8 -->
+      <div class="matrix-card">
+        <table class="matrix-table" id="usHistoryTable"></table>
+        <div class="fair-cape-note" id="usFairCapeNote"></div>
+      </div>
+      <!-- Row 9 -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>10年期美債殖利率地心吸力敏感度推演 (3.00%–5.25%)</span>
+          <span>綠虛線＝100點公允中樞</span>
+        </div>
+        <div id="usSensitivityChart" class="bottom-plot"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    宏觀真實估值監測站 v5（零 GDP 純現金流系統）｜數據源：香港差估署、統計處入息中位數、金管局按揭息率、美國 FRED (DGS10)、Shiller CAPE &amp; Yahoo Finance
+  </footer>
+
+<script>
+function calcMortgageDSR(sqftPx, mortPct, hhInc) {
+  const loan = sqftPx * 484.0 * 0.70;
+  const rm = (mortPct / 100.0) / 12.0;
+  const n = 360;
+  const pmt = loan * (rm * Math.pow(1 + rm, n)) / (Math.pow(1 + rm, n) - 1);
+  return (pmt / hhInc) * 100.0;
+}
+
+function ratingFromZ(z) {
+  if (z >= 2.0) return { rating: "嚴重高估", color: "#ff4d4f" };
+  if (z >= 1.5) return { rating: "高度高估", color: "#ff6b4a" };
+  if (z >= 0.85) return { rating: "估值偏高", color: "#ffa940" };
+  if (z <= -1.6) return { rating: "歷史大底", color: "#13c2c2" };
+  if (z <= -0.85) return { rating: "估值偏低", color: "#73d13d" };
+  return { rating: "估值合理", color: "#c5d3e3" };
+}
+
+function buildBaselineV5() {
+  const hkRaw = [
+    ["1997-10-31", 7780, 5910, 5620, 3.7, 10.00, 19000],
+    ["1998-10-31", 5320, 4030, 3810, 5.5,  9.75, 18000],
+    ["1999-12-31", 4552, 3437, 3245, 5.3,  8.50, 17500],
+    ["2000-12-31", 4048, 2943, 2910, 5.6,  8.00, 18000],
+    ["2001-12-31", 3607, 2627, 2588, 5.8,  4.50, 17800],
+    ["2002-12-31", 3154, 2286, 2277, 6.1,  2.80, 16500],
+    ["2003-07-31", 2802, 2024, 1970, 6.5,  2.50, 15500],
+    ["2004-12-31", 3830, 2999, 2580, 5.1,  2.35, 15700],
+    ["2005-12-31", 4533, 3530, 3018, 4.7,  5.25, 16000],
+    ["2006-12-31", 4835, 3541, 2896, 4.5,  5.00, 17100],
+    ["2007-12-31", 5619, 4304, 3120, 4.1,  4.00, 18000],
+    ["2008-12-31", 6562, 4871, 3515, 4.8,  2.40, 18500],
+    ["2009-12-31", 6575, 5068, 3639, 3.9,  1.40, 17500],
+    ["2010-12-31", 8054, 6484, 4374, 3.5,  1.10, 18000],
+    ["2011-12-31", 9503, 7557, 5231, 3.4,  1.90, 19600],
+    ["2012-12-31",10470, 8636, 6072, 3.2,  2.15, 20700],
+    ["2013-12-31",11739, 9538, 6984, 2.9,  2.15, 22200],
+    ["2014-12-31",11957,10033, 7500, 2.8,  2.10, 23500],
+    ["2015-09-30",13670,11108, 8687, 2.7,  1.95, 24800],
+    ["2016-12-31",12949,10680, 8449, 2.8,  1.85, 25500],
+    ["2017-12-31",14917,12093, 9847, 2.5,  2.15, 26800],
+    ["2018-08-31",16415,13538,11071, 2.4,  2.25, 28300],
+    ["2019-12-31",16990,14184,11606, 2.4,  2.50, 28900],
+    ["2020-12-31",16945,14871,12232, 2.4,  1.50, 26500],
+    ["2021-09-30",17157,14873,12648, 2.3,  1.45, 27500],
+    ["2022-12-31",16021,14070,12082, 2.6,  3.375,28300],
+    ["2023-12-31",14687,13090,11196, 3.0,  4.125,29500],
+    ["2024-12-31",13170,11718,10062, 3.4,  3.625,30000],
+    ["2025-12-31",12495,11454, 9732, 3.5,  3.50, 30200],
+    ["2026-10-31",14449,12769,10227, 3.6,  3.50, 30500]
+  ];
+  const FRICTION = 0.65, sigHK = 0.3435;
+  const hkBands = {
+    p2: +(100 * Math.exp(2 * sigHK)).toFixed(1),
+    p1: +(100 * Math.exp(sigHK)).toFixed(1),
+    tr: 100.0,
+    m1: +(100 * Math.exp(-sigHK)).toFixed(1),
+    m2: +(100 * Math.exp(-2 * sigHK)).toFixed(1)
+  };
+  function makeHkSeries(pxGetter, premFactor, labelName) {
+    const hist = hkRaw.map(r => {
+      const px = pxGetter(r), gy = r[4], mort = r[5], inc = r[6];
+      const dsrRaw = calcMortgageDSR(px, mort, inc);
+      const ptiRaw = (px * 484.0) / (inc * 12.0);
+      const netCarry = (gy - FRICTION) - mort;
+      const reqGy = Math.max(mort, 3.25) + FRICTION;
+      const idx = (0.45 * ((dsrRaw / premFactor) / 38.0) + 0.35 * (reqGy / gy) + 0.20 * ((ptiRaw / premFactor) / 10.0)) * 100.0;
+      const z = Math.log(idx / 100.0) / sigHK;
+      return {
+        date: r[0], index: +idx.toFixed(1), z_score: +z.toFixed(2),
+        dsr_pct: +dsrRaw.toFixed(1), pti_x: +ptiRaw.toFixed(1),
+        net_carry_pct: +netCarry.toFixed(2), sqft_hkd: Math.round(px)
+      };
+    });
+    const last = hist[hist.length - 1], rt = ratingFromZ(last.z_score);
+    return {
+      name: labelName, bands: hkBands,
+      summary: {
+        as_of: last.date.slice(0, 7).replace("-", "/"),
+        index_pts: last.index, z_score: last.z_score, rating: rt.rating, badge_color: rt.color,
+        sqft_hkd: last.sqft_hkd, dsr_pct: last.dsr_pct, pti_x: last.pti_x, net_carry_pct: last.net_carry_pct,
+        implied_moves: {
+          to_p1: +((hkBands.p1 / last.index - 1) * 100).toFixed(1),
+          to_fair: +((100.0 / last.index - 1) * 100).toFixed(1),
+          to_m1: +((hkBands.m1 / last.index - 1) * 100).toFixed(1),
+          to_m2: +((hkBands.m2 / last.index - 1) * 100).toFixed(1)
+        }
+      },
+      annotations: [
+        { date: "1997-10", label: `97頂 ${hist[0].index}點`, ay: -24 },
+        { date: "2003-07", label: `03沙士底 ${hist[6].index}點`, ay: 28 },
+        { date: "2021-09", label: `21頂 ${hist[24].index}點`, ay: -24 }
+      ],
+      history: hist
+    };
+  }
+
+  const usRaw = [
+    ["1960-06-30", 17.2, 4.10], ["1965-06-30", 23.1, 4.20], ["1968-09-30", 24.1, 5.70],
+    ["1970-06-30", 15.6, 7.80], ["1973-01-31", 18.7, 6.50], ["1974-10-31",  9.8, 7.90],
+    ["1978-06-30",  9.3, 8.60], ["1982-07-31",  6.6,13.90], ["1987-08-31", 18.3, 8.80],
+    ["1990-10-31", 15.1, 8.70], ["1995-06-30", 22.2, 6.20], ["2000-03-31", 44.2, 6.20],
+    ["2002-09-30", 21.2, 3.90], ["2007-10-31", 27.3, 4.50], ["2009-02-28", 13.3, 3.00],
+    ["2013-06-30", 23.5, 2.50], ["2018-09-30", 32.6, 3.00], ["2020-03-31", 24.8, 0.70],
+    ["2021-11-30", 38.6, 1.50], ["2022-10-31", 27.1, 4.10], ["2024-06-30", 35.2, 4.30],
+    ["2026-05-31", 39.8, 4.40], ["2026-12-24", 38.4, 4.98]
+  ];
+  const sigUS = 0.4325;
+  const usBands = {
+    p2: +(100 * Math.exp(2 * sigUS)).toFixed(1),
+    p1: +(100 * Math.exp(sigUS)).toFixed(1),
+    tr: 100.0,
+    m1: +(100 * Math.exp(-sigUS)).toFixed(1),
+    m2: +(100 * Math.exp(-2 * sigUS)).toFixed(1)
+  };
+  const usHist = usRaw.map(r => {
+    const cape = r[1], y10 = r[2], ey = 100.0 / cape, erp = ey - y10;
+    const reqEy = Math.min(Math.max(y10, 2.5), 7.5) + 1.8;
+    const idx = (0.55 * (cape / 20.0) + 0.45 * (reqEy / ey)) * 100.0;
+    const z = Math.log(idx / 100.0) / sigUS;
+    return {
+      date: r[0], index: +idx.toFixed(1), z_score: +z.toFixed(2),
+      cape: +cape.toFixed(1), ey_pct: +ey.toFixed(2), us10y_pct: +y10.toFixed(2), erp_pct: +erp.toFixed(2)
+    };
+  });
+  const usLast = usHist[usHist.length - 1], usRt = ratingFromZ(usLast.z_score);
+
+  return {
+    hk_property: {
+      overall: makeHkSeries(r => 0.22 * r[1] + 0.30 * r[2] + 0.48 * r[3], 1.000, "全港整體"),
+      regions: {
+        hk_island: makeHkSeries(r => r[1], 1.312, "港島區"),
+        kowloon: makeHkSeries(r => r[2], 0.980, "九龍區"),
+        new_territories: makeHkSeries(r => r[3], 0.869, "新界區")
+      }
+    },
+    us_market: {
+      bands: usBands,
+      summary: {
+        as_of: usLast.date.slice(0, 10).replace(/-/g, "/"),
+        index_pts: usLast.index, z_score: usLast.z_score, rating: usRt.rating, badge_color: usRt.color,
+        cape: usLast.cape, ey_pct: usLast.ey_pct, us10y_pct: usLast.us10y_pct, erp_pct: usLast.erp_pct,
+        implied_moves: {
+          to_p1: +((usBands.p1 / usLast.index - 1) * 100).toFixed(1),
+          to_fair: +((100.0 / usLast.index - 1) * 100).toFixed(1),
+          to_m1: +((usBands.m1 / usLast.index - 1) * 100).toFixed(1),
+          to_m2: +((usBands.m2 / usLast.index - 1) * 100).toFixed(1)
+        }
+      },
+      annotations: [
+        { date: "1968-09", label: "68頂 148點", ay: -24 },
+        { date: "1982-07", label: "82大底 46點", ay: 28 },
+        { date: "2000-03", label: "00科網頂 281點", ay: -24 },
+        { date: "2009-02", label: "09海嘯底 65點", ay: 28 },
+        { date: "2026-05", label: "26/05高 220點", ay: -24 }
+      ],
+      history: usHist
+    }
+  };
+}
+
+let DATA = buildBaselineV5();
+let HK_SCOPE = "overall";
+
+function renderStamps(elId, rating, color) {
+  document.getElementById(elId).innerHTML = (rating || "估值合理").slice(0, 4).split("").map(c =>
+    `<div class="stamp-char" style="border-color:${color};color:${color};">${c}</div>`
+  ).join("");
+}
+
+function renderImpliedCards(elId, bands, mv, labels) {
+  const items = [
+    { lbl: labels[0], lvl: `${bands.p1.toFixed(0)} 點`, m: mv.to_p1, c: "#ffa940" },
+    { lbl: labels[1], lvl: `100 點`, m: mv.to_fair, c: "#ecf4ff" },
+    { lbl: labels[2], lvl: `${bands.m1.toFixed(0)} 點`, m: mv.to_m1, c: "#73d13d" },
+    { lbl: labels[3], lvl: `${bands.m2.toFixed(0)} 點`, m: mv.to_m2, c: "#13c2c2" }
+  ];
+  document.getElementById(elId).innerHTML = items.map(it => {
+    const sign = it.m > 0 ? "+" : "", mc = it.m >= 0 ? "#73d13d" : "#ff7875";
+    return `<div class="imp-card">
+      <div class="lbl">${it.lbl}</div>
+      <div class="target-lvl" style="color:${it.c};">目標：${it.lvl}</div>
+      <div class="move" style="color:${mc};">${sign}${it.m}%</div>
+    </div>`;
+  }).join("");
+}
+
+function plotFiveBandMain(divId, hist, bands, lineColor, seriesName, annotations) {
+  const dates = hist.map(r => r.date), lastDate = dates[dates.length - 1];
+  const bandDefs = [
+    { val: bands.p2, name: "+2σ 極端高估", c: "#ff4d4f" },
+    { val: bands.p1, name: "+1σ 偏高警戒", c: "#ffa940" },
+    { val: bands.tr, name: "0σ 公允中樞 (100)", c: "#b7cae0" },
+    { val: bands.m1, name: "-1σ 價值買區", c: "#73d13d" },
+    { val: bands.m2, name: "-2σ 世紀大底", c: "#13c2c2" }
+  ];
+  const traces = bandDefs.map(b => ({
+    x: [dates[0], lastDate], y: [b.val, b.val], mode: "lines", name: b.name,
+    line: { color: b.c, width: b.val === 100 ? 1.8 : 1.3, dash: b.val === 100 ? "dashdot" : "dash" },
+    hoverinfo: "skip"
+  }));
+  traces.push({
+    x: dates, y: hist.map(r => r.index), mode: "lines+markers", name: seriesName,
+    marker: { size: 4, color: lineColor }, line: { color: lineColor, width: 2.7 },
+    hovertemplate: "%{x}<br>真實估值: <b>%{y:.1f} 點</b><extra></extra>"
+  });
+  const rightAnnots = bandDefs.map(b => ({
+    x: lastDate, y: b.val, xanchor: "left", xshift: 5,
+    text: `<b>${Math.round(b.val)}</b>`, showarrow: false, font: { color: b.c, size: 10.5 }
+  }));
+  const callouts = (annotations || []).map(a => {
+    const found = hist.find(r => r.date.startsWith(a.date));
+    return found ? {
+      x: found.date, y: found.index, text: a.label,
+      showarrow: true, arrowhead: 2, arrowwidth: 1.1, arrowcolor: lineColor,
+      ax: 0, ay: a.ay || -24,
+      bgcolor: "rgba(9,24,43,0.92)", bordercolor: lineColor, borderwidth: 1, borderpad: 2,
+      font: { color: "#ecf4ff", size: 9.5 }
+    } : null;
+  }).filter(Boolean);
+
+  Plotly.newPlot(divId, traces, {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    margin: { l: 44, r: 42, t: 10, b: 32 },
+    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10.5 } },
+    yaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10.5 } },
+    legend: { orientation: "h", y: -0.18, font: { color: "#92aecb", size: 10 } },
+    annotations: [...rightAnnots, ...callouts],
+    hovermode: "x unified"
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderHkColumn() {
+  const obj = HK_SCOPE === "overall" ? DATA.hk_property.overall : DATA.hk_property.regions[HK_SCOPE];
+  const s = obj.summary, hist = obj.history;
+  ["overall", "hk_island", "kowloon", "new_territories"].forEach(k => {
+    document.getElementById(`hkpill-${k}`).classList.toggle("active", k === HK_SCOPE);
+  });
+  document.getElementById("hkBannerTitle").textContent = `香港樓市｜${obj.name}真實估值`;
+  const carryTxt = s.net_carry_pct >= 0 ? `+${s.net_carry_pct}% (供平過租)` : `${s.net_carry_pct}% (供貴過租)`;
+  document.getElementById("hkDescLine").textContent =
+    `呎價 HK$${s.sqft_hkd.toLocaleString()} ｜ 月供佔入息 DSR：${s.dsr_pct}% ｜ 樓價入息比：${s.pti_x}倍 ｜ 淨息差：${carryTxt}`;
+  const zEl = document.getElementById("hkZHeadline");
+  zEl.textContent = s.z_score >= 0 ? `高於去QE公允中樞 +${s.z_score.toFixed(2)}σ` : `低於去QE公允中樞 ${s.z_score.toFixed(2)}σ`;
+  zEl.style.color = s.badge_color;
+  document.getElementById("hkAsOf").textContent = `截至 ${s.as_of}`;
+  document.getElementById("hkBigScore").textContent = `${s.index_pts.toFixed(1)} 點`;
+  renderStamps("hkStamps", s.rating, s.badge_color);
+  renderImpliedCards("hkImpliedGrid", obj.bands, s.implied_moves, [
+    "往 +1σ 警戒線", "回歸 0σ 公允中樞", "往 -1σ 抵買區", "往 -2σ 沙士大底"
+  ]);
+  document.getElementById("hkMainChartTitle").textContent = `${obj.name}真實估值走勢與標準差通道 (1997–2026)`;
+  plotFiveBandMain("hkMainChart", hist, obj.bands, "#ff9c40", `${obj.name}真實估值`, obj.annotations);
+
+  const dates = hist.map(r => r.date);
+  Plotly.newPlot("hkSubChart", [
+    {
+      x: dates, y: hist.map(r => r.net_carry_pct), type: "bar", name: "淨收租息差 Carry (%)",
+      marker: { color: hist.map(r => r.net_carry_pct >= 0 ? "rgba(115,209,61,0.78)" : "rgba(255,77,79,0.75)") },
+      yaxis: "y2"
+    },
+    {
+      x: dates, y: hist.map(r => r.dsr_pct), mode: "lines", name: "月供佔入息 DSR (%)",
+      line: { color: "#ffd666", width: 2.3 }, yaxis: "y1"
+    }
+  ], {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    margin: { l: 44, r: 42, t: 8, b: 30 },
+    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
+    yaxis: { ticksuffix: "%", gridcolor: "#162a44", tickfont: { color: "#ffd666", size: 10 } },
+    yaxis2: { overlaying: "y", side: "right", ticksuffix: "%", showgrid: false, zeroline: true, zerolinecolor: "#6b85a3", tickfont: { color: "#cfe4ff", size: 10 } },
+    shapes: [
+      { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 60, y1: 60, line: { color: "rgba(255,77,79,0.45)", width: 1, dash: "dash" } },
+      { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 38, y1: 38, line: { color: "rgba(115,209,61,0.4)", width: 1, dash: "dot" } }
+    ],
+    legend: { orientation: "h", y: -0.26, font: { color: "#92aecb", size: 10 } },
+    hovermode: "x unified"
+  }, { responsive: true, displayModeBar: false });
+
+  const regOrder = [["hk_island", "#40a9ff"], ["kowloon", "#ff9c6e"], ["new_territories", "#5cdbd3"]];
+  const regs = DATA.hk_property.regions;
+  document.getElementById("hkRegionCards").innerHTML = regOrder.map(([k, col]) => {
+    const r = regs[k], rs = r.summary;
+    const zs = rs.z_score >= 0 ? `+${rs.z_score.toFixed(2)}σ` : `${rs.z_score.toFixed(2)}σ`;
+    const fs = rs.implied_moves.to_fair > 0 ? `+${rs.implied_moves.to_fair}%` : `${rs.implied_moves.to_fair}%`;
+    return `<div class="reg-card">
+      <div class="reg-head">
+        <span class="reg-name" style="color:${col};">${r.name}</span>
+        <span class="reg-tag" style="color:${rs.badge_color};">${rs.rating} ${zs}</span>
+      </div>
+      <div class="reg-stats">
+        <div><div class="k">最新實用呎價</div><div class="v">HK$${rs.sqft_hkd.toLocaleString()}</div></div>
+        <div><div class="k">真實估值指數</div><div class="v">${rs.index_pts.toFixed(1)} 點</div></div>
+        <div><div class="k">484呎月供DSR</div><div class="v" style="color:${rs.dsr_pct>=55?'#ffa940':'#ecf4ff'};">${rs.dsr_pct}%</div></div>
+        <div><div class="k">回公允值變幅</div><div class="v" style="color:${rs.implied_moves.to_fair>=0?'#73d13d':'#ff7875'};">${fs}</div></div>
+      </div>
+      <div id="hkmini-${k}" class="mini-plot"></div>
+      <button class="mini-btn" onclick="selectHkScope('${k}')">🔍 推上左方主圖</button>
+    </div>`;
+  }).join("");
+
+  regOrder.forEach(([k, col]) => {
+    const r = regs[k], dts = r.history.map(d => d.date);
+    Plotly.newPlot(`hkmini-${k}`, [
+      { x: [dts[0], dts[dts.length-1]], y: [r.bands.p1, r.bands.p1], mode: "lines", line: { color: "#ffa940", width: 1, dash: "dot" }, hoverinfo: "skip" },
+      { x: [dts[0], dts[dts.length-1]], y: [100, 100], mode: "lines", line: { color: "#8ba6c4", width: 1.1, dash: "dash" }, hoverinfo: "skip" },
+      { x: [dts[0], dts[dts.length-1]], y: [r.bands.m1, r.bands.m1], mode: "lines", line: { color: "#73d13d", width: 1, dash: "dot" }, hoverinfo: "skip" },
+      { x: dts, y: r.history.map(d => d.index), mode: "lines", line: { color: col, width: 2.1 }, name: r.name }
+    ], {
+      paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+      margin: { l: 30, r: 8, t: 6, b: 20 }, showlegend: false,
+      xaxis: { gridcolor: "#15283e", tickfont: { color: "#7c98b6", size: 9 } },
+      yaxis: { gridcolor: "#15283e", tickfont: { color: "#7c98b6", size: 9 } }
+    }, { responsive: true, displayModeBar: false });
+  });
+
+  Plotly.newPlot("hkCompareChart", regOrder.map(([k, col]) => ({
+    x: regs[k].history.map(d => d.date), y: regs[k].history.map(d => d.z_score),
+    mode: "lines", name: regs[k].name, line: { color: col, width: 2.1 }
+  })), {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    margin: { l: 44, r: 22, t: 8, b: 28 },
+    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
+    yaxis: { gridcolor: "#162a44", zeroline: true, zerolinecolor: "#5e7997", tickfont: { color: "#8ba6c4", size: 10 } },
+    legend: { orientation: "h", y: -0.25, font: { color: "#ecf4ff", size: 11 } },
+    hovermode: "x unified"
+  }, { responsive: true, displayModeBar: false });
+}
+
+function renderUsColumn() {
+  const us = DATA.us_market, s = us.summary, hist = us.history;
+  document.getElementById("usKpiStrip").innerHTML = [
+    `席勒 CAPE：<b>${s.cape} 倍</b>`,
+    `盈利收益率：<b>${s.ey_pct}%</b>`,
+    `10Y 美債息：<b>${s.us10y_pct}%</b>`,
+    `ERP 溢價：<b style="color:${s.erp_pct>=0?'#73d13d':'#ff7875'};">${s.erp_pct>=0?'+':''}${s.erp_pct}%</b>`
+  ].map(t => `<span class="us-chip">${t}</span>`).join("");
+
+  const erpNote = s.erp_pct >= 0 ? `正息差 +${s.erp_pct}%` : `息差倒掛 ${s.erp_pct}% (無風險美債高過盈利收益率)`;
+  document.getElementById("usDescLine").textContent =
+    `席勒 CAPE ${s.cape}倍 (盈利收益率 ${s.ey_pct}%) vs 10年期美債 ${s.us10y_pct}% ｜ ${erpNote}`;
+  const zEl = document.getElementById("usZHeadline");
+  zEl.textContent = s.z_score >= 0 ? `高於公允價值中樞 +${s.z_score.toFixed(2)}σ` : `低於公允價值中樞 ${s.z_score.toFixed(2)}σ`;
+  zEl.style.color = s.badge_color;
+  document.getElementById("usAsOf").textContent = `截至 ${s.as_of}`;
+  document.getElementById("usBigScore").textContent = `${s.index_pts.toFixed(1)} 點`;
+  renderStamps("usStamps", s.rating, s.badge_color);
+  renderImpliedCards("usImpliedGrid", us.bands, s.implied_moves, [
+    "往 +1σ 警戒線", "回歸 0σ 公允中樞", "往 -1σ 長線買區", "往 -2σ 世紀大底"
+  ]);
+
+  plotFiveBandMain("usMainChart", hist, us.bands, "#38b6ff", "美股真實估值", us.annotations);
+
+  const dates = hist.map(r => r.date);
+  Plotly.newPlot("usSubChart", [
+    {
+      x: dates, y: hist.map(r => r.erp_pct), type: "bar", name: "ERP 風險溢價 (%)",
+      marker: { color: hist.map(r => r.erp_pct >= 0 ? "rgba(115,209,61,0.72)" : "rgba(255,77,79,0.75)") }
+    },
+    { x: dates, y: hist.map(r => r.ey_pct), mode: "lines", name: "CAPE 盈利收益率 (%)", line: { color: "#38b6ff", width: 2.2 } },
+    { x: dates, y: hist.map(r => r.us10y_pct), mode: "lines", name: "10年期美債息 (%)", line: { color: "#ffd666", width: 2.0, dash: "dot" } }
+  ], {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    margin: { l: 44, r: 42, t: 8, b: 30 },
+    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
+    yaxis: { ticksuffix: "%", gridcolor: "#162a44", zeroline: true, zerolinecolor: "#6b85a3", tickfont: { color: "#8ba6c4", size: 10 } },
+    legend: { orientation: "h", y: -0.26, font: { color: "#92aecb", size: 10 } },
+    hovermode: "x unified"
+  }, { responsive: true, displayModeBar: false });
+
+  const keyDates = [
+    ["1968-09", "1968/09 滯脹前牛頂"],
+    ["1982-07", "1982/07 沃爾克世紀底"],
+    ["2000-03", "2000/03 科網泡沫大頂"],
+    ["2009-02", "2009/02 金融海嘯大底"],
+    ["2021-11", "2021/11 零息QE大頂"],
+    ["2026-05", "2026/05 高息估值頂"]
+  ];
+  const rowsHtml = keyDates.map(([prefix, title]) => {
+    const found = hist.find(r => r.date.startsWith(prefix));
+    if (!found) return "";
+    const ec = found.erp_pct >= 0 ? "#73d13d" : "#ff7875";
+    return `<tr>
+      <td><b>${title}</b></td>
+      <td>${found.cape}x</td>
+      <td>${found.us10y_pct}%</td>
+      <td style="color:${ec};font-weight:700;">${found.erp_pct>=0?'+':''}${found.erp_pct}%</td>
+      <td><b>${found.index} 點</b> (${found.z_score>=0?'+':''}${found.z_score}σ)</td>
+    </tr>`;
+  }).join("");
+  const curEc = s.erp_pct >= 0 ? "#73d13d" : "#ff7875";
+  document.getElementById("usHistoryTable").innerHTML = `
+    <thead>
+      <tr><th>歷史週期節點</th><th>CAPE</th><th>10Y美債</th><th>ERP息差</th><th>真實估值 (Z)</th></tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+      <tr style="background:rgba(24,128,216,0.2);">
+        <td><b>最新 (${s.as_of})</b></td>
+        <td><b>${s.cape}x</b></td>
+        <td><b>${s.us10y_pct}%</b></td>
+        <td style="color:${curEc};font-weight:800;">${s.erp_pct>=0?'+':''}${s.erp_pct}%</td>
+        <td><b>${s.index_pts} 點 (${s.z_score>=0?'+':''}${s.z_score}σ)</b></td>
+      </tr>
+    </tbody>`;
+
+  // 計算當前 10Y 美債息率下，令真實估值指數 = 100.0 點 (0σ) 的動態合理 CAPE：
+  // 0.55*(CAPE/20) + 0.45*(reqEy / (100/CAPE)) = 1.0 => CAPE * (0.55/20 + 0.45*reqEy/100) = 1.0
+  const reqEyNow = Math.min(Math.max(s.us10y_pct, 2.5), 7.5) + 1.8;
+  const fairCapeNow = (1.0 / (0.55 / 20.0 + (0.45 * reqEyNow) / 100.0)).toFixed(1);
+  document.getElementById("usFairCapeNote").innerHTML =
+    `<span>💡 在當前 10Y 美債 <b>${s.us10y_pct}%</b> 地心吸力下，<b>0σ 公允合理 CAPE</b> 為 <b style="color:#73d13d;">${fairCapeNow} 倍</b></span>` +
+    `<span>現值 <b>${s.cape} 倍</b>（溢價 <b style="color:#ff7875;">+${((s.cape / fairCapeNow - 1) * 100).toFixed(0)}%</b>）</span>`;
+
+  const yieldScenarios = [3.0, 3.5, 4.0, 4.5, 5.0, 5.25];
+  const simScores = yieldScenarios.map(y => {
+    const reqEy = Math.min(Math.max(y, 2.5), 7.5) + 1.8;
+    return +((0.55 * (s.cape / 20.0) + 0.45 * (reqEy / s.ey_pct)) * 100.0).toFixed(1);
+  });
+  Plotly.newPlot("usSensitivityChart", [{
+    x: yieldScenarios.map(y => `美債 ${y.toFixed(2)}%`),
+    y: simScores, type: "bar",
+    text: simScores.map(v => `${v}點`), textposition: "auto",
+    marker: { color: yieldScenarios.map(y => Math.abs(y - s.us10y_pct) < 0.2 ? "#38b6ff" : (y > s.us10y_pct ? "#ff6b4a" : "#4e7ba8")) }
+  }], {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    margin: { l: 44, r: 22, t: 10, b: 28 },
+    xaxis: { tickfont: { color: "#cfe4ff", size: 10 } },
+    yaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
+    shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 100, y1: 100, line: { color: "#73d13d", width: 1.3, dash: "dash" } }]
+  }, { responsive: true, displayModeBar: false });
+}
+
+function selectHkScope(scope) {
+  HK_SCOPE = scope;
+  renderHkColumn();
+}
+
+function setLayoutMode(mode) {
+  const ws = document.getElementById("workspace");
+  ws.className = "split-workspace";
+  if (mode === "hk") ws.classList.add("mode-hk");
+  else if (mode === "us") ws.classList.add("mode-us");
+  ["split", "hk", "us"].forEach(k => {
+    document.getElementById(`vbtn-${k}`).classList.toggle("active", k === mode);
+  });
+  setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+}
+
+async function init() {
+  renderHkColumn();
+  renderUsColumn();
+  try {
+    const resp = await fetch("./data.json", { cache: "no-store" });
+    if (resp.ok) {
+      const remote = await resp.json();
+      if (remote && remote.hk_property && remote.us_market) {
+        DATA = remote;
+        document.getElementById("syncBadge").textContent = `雲端自動更新：${remote.updated_at || "最新官方數據"}`;
+        renderHkColumn();
+        renderUsColumn();
+      }
+    }
+  } catch (err) {}
+}
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
