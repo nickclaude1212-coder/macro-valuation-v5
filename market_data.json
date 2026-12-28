@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28 12:46",
+  "updated_at": "2026-12-28 12:52 UTC",
   "latest_ym": "2026-10",
   "months_count": 358,
   "config": {
@@ -5078,5 +5078,249 @@
       "pr_z": 0.21,
       "spread_z": -0.04
     }
-  ]
+  ],
+  "us_market": {
+    "bands": {
+      "p2": 241.0,
+      "p1": 155.2,
+      "tr": 100.0,
+      "m1": 64.4,
+      "m2": 41.5
+    },
+    "summary": {
+      "as_of": "2026/12/24",
+      "index_pts": 222.8,
+      "z_score": 1.82,
+      "rating": "高度高估",
+      "badge_color": "#ea580c",
+      "cape": 38.4,
+      "ey_pct": 2.6,
+      "us10y_pct": 4.98,
+      "erp_pct": -2.38,
+      "implied_moves": {
+        "to_p1": -30.3,
+        "to_fair": -55.1,
+        "to_m1": -71.1,
+        "to_m2": -81.4
+      }
+    },
+    "history": [
+      {
+        "date": "1960-06-30",
+        "index": 93.0,
+        "z_score": -0.17,
+        "cape": 17.2,
+        "ey_pct": 5.81,
+        "us10y_pct": 4.1,
+        "erp_pct": 1.71
+      },
+      {
+        "date": "1965-06-30",
+        "index": 125.9,
+        "z_score": 0.52,
+        "cape": 23.1,
+        "ey_pct": 4.33,
+        "us10y_pct": 4.2,
+        "erp_pct": 0.13
+      },
+      {
+        "date": "1968-09-30",
+        "index": 147.6,
+        "z_score": 0.89,
+        "cape": 24.1,
+        "ey_pct": 4.15,
+        "us10y_pct": 5.7,
+        "erp_pct": -1.55
+      },
+      {
+        "date": "1970-06-30",
+        "index": 108.2,
+        "z_score": 0.18,
+        "cape": 15.6,
+        "ey_pct": 6.41,
+        "us10y_pct": 7.8,
+        "erp_pct": -1.39
+      },
+      {
+        "date": "1973-01-31",
+        "index": 121.3,
+        "z_score": 0.44,
+        "cape": 18.7,
+        "ey_pct": 5.35,
+        "us10y_pct": 6.5,
+        "erp_pct": -1.15
+      },
+      {
+        "date": "1974-10-31",
+        "index": 68.0,
+        "z_score": -0.88,
+        "cape": 9.8,
+        "ey_pct": 10.2,
+        "us10y_pct": 7.9,
+        "erp_pct": 2.3
+      },
+      {
+        "date": "1978-06-30",
+        "index": 64.5,
+        "z_score": -1.0,
+        "cape": 9.3,
+        "ey_pct": 10.75,
+        "us10y_pct": 8.6,
+        "erp_pct": 2.15
+      },
+      {
+        "date": "1982-07-31",
+        "index": 45.8,
+        "z_score": -1.78,
+        "cape": 6.6,
+        "ey_pct": 15.15,
+        "us10y_pct": 13.9,
+        "erp_pct": 1.25
+      },
+      {
+        "date": "1987-08-31",
+        "index": 126.9,
+        "z_score": 0.54,
+        "cape": 18.3,
+        "ey_pct": 5.46,
+        "us10y_pct": 8.8,
+        "erp_pct": -3.34
+      },
+      {
+        "date": "1990-10-31",
+        "index": 104.7,
+        "z_score": 0.1,
+        "cape": 15.1,
+        "ey_pct": 6.62,
+        "us10y_pct": 8.7,
+        "erp_pct": -2.08
+      },
+      {
+        "date": "1995-06-30",
+        "index": 141.0,
+        "z_score": 0.78,
+        "cape": 22.2,
+        "ey_pct": 4.5,
+        "us10y_pct": 6.2,
+        "erp_pct": -1.7
+      },
+      {
+        "date": "2000-03-31",
+        "index": 280.7,
+        "z_score": 2.35,
+        "cape": 44.2,
+        "ey_pct": 2.26,
+        "us10y_pct": 6.2,
+        "erp_pct": -3.94
+      },
+      {
+        "date": "2002-09-30",
+        "index": 112.7,
+        "z_score": 0.27,
+        "cape": 21.2,
+        "ey_pct": 4.72,
+        "us10y_pct": 3.9,
+        "erp_pct": 0.82
+      },
+      {
+        "date": "2007-10-31",
+        "index": 152.5,
+        "z_score": 0.96,
+        "cape": 27.3,
+        "ey_pct": 3.66,
+        "us10y_pct": 4.5,
+        "erp_pct": -0.84
+      },
+      {
+        "date": "2009-02-28",
+        "index": 65.3,
+        "z_score": -0.97,
+        "cape": 13.3,
+        "ey_pct": 7.52,
+        "us10y_pct": 3.0,
+        "erp_pct": 4.52
+      },
+      {
+        "date": "2013-06-30",
+        "index": 110.1,
+        "z_score": 0.22,
+        "cape": 23.5,
+        "ey_pct": 4.26,
+        "us10y_pct": 2.5,
+        "erp_pct": 1.76
+      },
+      {
+        "date": "2018-09-30",
+        "index": 160.1,
+        "z_score": 1.07,
+        "cape": 32.6,
+        "ey_pct": 3.07,
+        "us10y_pct": 3.0,
+        "erp_pct": 0.07
+      },
+      {
+        "date": "2020-03-31",
+        "index": 116.2,
+        "z_score": 0.34,
+        "cape": 24.8,
+        "ey_pct": 4.03,
+        "us10y_pct": 0.7,
+        "erp_pct": 3.33
+      },
+      {
+        "date": "2021-11-30",
+        "index": 180.8,
+        "z_score": 1.35,
+        "cape": 38.6,
+        "ey_pct": 2.59,
+        "us10y_pct": 1.5,
+        "erp_pct": 1.09
+      },
+      {
+        "date": "2022-10-31",
+        "index": 146.5,
+        "z_score": 0.87,
+        "cape": 27.1,
+        "ey_pct": 3.69,
+        "us10y_pct": 4.1,
+        "erp_pct": -0.41
+      },
+      {
+        "date": "2024-06-30",
+        "index": 193.4,
+        "z_score": 1.5,
+        "cape": 35.2,
+        "ey_pct": 2.84,
+        "us10y_pct": 4.3,
+        "erp_pct": -1.46
+      },
+      {
+        "date": "2026-05-31",
+        "index": 220.5,
+        "z_score": 1.8,
+        "cape": 39.8,
+        "ey_pct": 2.51,
+        "us10y_pct": 4.4,
+        "erp_pct": -1.89
+      },
+      {
+        "date": "2026-11-30",
+        "index": 202.8,
+        "z_score": 1.61,
+        "cape": 36.9,
+        "ey_pct": 2.71,
+        "us10y_pct": 4.3,
+        "erp_pct": -1.59
+      },
+      {
+        "date": "2026-12-24",
+        "index": 222.8,
+        "z_score": 1.82,
+        "cape": 38.4,
+        "ey_pct": 2.6,
+        "us10y_pct": 4.98,
+        "erp_pct": -2.38
+      }
+    ]
+  }
 }

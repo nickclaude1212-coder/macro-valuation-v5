@@ -1,4 +1,4 @@
-name: Daily HK Property De-Aged RVD Auto-Update
+name: Daily HK Property & US Equities Auto-Update
 
 on:
   schedule:
@@ -20,10 +20,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install numpy pandas requests python-calamine openpyxl
+      - run: pip install numpy pandas requests yfinance python-calamine openpyxl
       - run: python update_rvd_dashboard.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add market_data.json index.html
-          git diff --staged --quiet || (git commit -m "auto-update RVD market_data.json and index.html" && git push)
+          git diff --staged --quiet || (git commit -m "auto-update HK RVD & US Equities dashboard" && git push)
