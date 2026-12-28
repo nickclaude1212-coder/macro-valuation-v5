@@ -1,8 +1,8 @@
 {
-  "name": "宏觀真實估值監測站｜港樓去老化狙擊 × 美股 CAPE",
-  "short_name": "港樓美股雙核",
+  "name": "宏觀真實估值監測站｜左港樓去老化狙擊・右美股",
+  "short_name": "港樓美股估值",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#f8fafc"
+  "background_color": "#060e19",
+  "theme_color": "#060e19"
 }
