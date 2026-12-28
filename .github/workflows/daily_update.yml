@@ -8,6 +8,7 @@ on:
     branches: [ main ]
     paths:
       - 'build_data.py'
+      - 'update_rvd_dashboard.py'
 
 permissions:
   contents: write
@@ -22,8 +23,9 @@ jobs:
           python-version: '3.11'
       - run: pip install numpy pandas requests yfinance python-calamine openpyxl
       - run: python build_data.py
+      - run: python update_rvd_dashboard.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json
-          git diff --staged --quiet || (git commit -m "auto-update v5 data.json" && git push)
+          git add data.json hk-sniper/market_data.json hk-sniper/index.html
+          git diff --staged --quiet || (git commit -m "auto-update v5 data.json and hk-sniper RVD dashboard" && git push)
