@@ -1,4 +1,4 @@
-name: Daily Macro Valuation v5 Auto-Update
+name: Daily HK Property De-Aged RVD Auto-Update
 
 on:
   schedule:
@@ -7,7 +7,6 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'build_data.py'
       - 'update_rvd_dashboard.py'
 
 permissions:
@@ -21,11 +20,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install numpy pandas requests yfinance python-calamine openpyxl
-      - run: python build_data.py
+      - run: pip install numpy pandas requests python-calamine openpyxl
       - run: python update_rvd_dashboard.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json hk-sniper/market_data.json hk-sniper/index.html
-          git diff --staged --quiet || (git commit -m "auto-update v5 data.json and hk-sniper RVD dashboard" && git push)
+          git add market_data.json index.html
+          git diff --staged --quiet || (git commit -m "auto-update RVD market_data.json and index.html" && git push)

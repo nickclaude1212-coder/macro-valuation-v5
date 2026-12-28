@@ -2,867 +2,427 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#060e19" />
-  <title>宏觀真實估值監測站 v5｜左：香港樓市・右：美國股市</title>
+  <meta name="theme-color" content="#f8fafc" />
   <link rel="manifest" href="./manifest.json" />
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <style>
-    :root {
-      --bg-main: #060e19;
-      --bg-panel: #0b1727;
-      --bg-card: #102035;
-      --bg-card-alt: #142842;
-      --border: #1e3756;
-      --text-main: #ecf4ff;
-      --text-sub: #92aecb;
-      --red: #ff4d4f;
-      --orange: #ffa940;
-      --lgreen: #73d13d;
-      --dgreen: #13c2c2;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg-main);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
-      padding-bottom: 28px;
-      -webkit-font-smoothing: antialiased;
-    }
-    .master-bar {
-      position: sticky; top: 0; z-index: 80;
-      background: rgba(5, 11, 20, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand-badge {
-      background: linear-gradient(135deg, #d4571a, #f08c2b);
-      color: #fff; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 4px;
-    }
-    .brand-title { font-size: 16px; font-weight: 800; }
-    .sync-pill {
-      font-size: 11px; color: #82c6ff;
-      background: rgba(24, 128, 216, 0.16); border: 1px solid rgba(64, 169, 255, 0.35);
-      padding: 3px 9px; border-radius: 99px;
-    }
-    .view-controls { display: flex; gap: 6px; }
-    .view-btn {
-      padding: 6px 11px; border-radius: 6px; border: 1px solid #254467;
-      background: #0c1a2c; color: var(--text-sub); font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .view-btn.active { background: #1769b5; color: #fff; border-color: #5cbaff; }
-
-    /* 9行 Subgrid 像素級左右鎖定對齊架構 */
-    .split-workspace {
-      max-width: 1740px; margin: 0 auto; padding: 12px;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(9, auto);
-      column-gap: 14px;
-      row-gap: 10px;
-    }
-    .market-col {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      min-width: 0;
-      grid-row: 1 / span 9;
-      display: grid;
-      grid-template-rows: subgrid;
-      row-gap: 10px;
-    }
-    #col-hk { grid-column: 1; }
-    #col-us { grid-column: 2; }
-
-    /* 單欄放大模式或手機窄螢幕自動轉垂直排列 */
-    .split-workspace.mode-hk,
-    .split-workspace.mode-us {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-    }
-    .split-workspace.mode-hk #col-us { display: none; }
-    .split-workspace.mode-us #col-hk { display: none; }
-    .split-workspace.mode-hk .market-col,
-    .split-workspace.mode-us .market-col {
-      grid-column: 1 !important;
-      grid-row: auto !important;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    @media (max-width: 980px) {
-      .split-workspace {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto;
-      }
-      .market-col {
-        grid-column: 1 !important;
-        grid-row: auto !important;
-        display: flex; flex-direction: column; gap: 10px;
-      }
-    }
-
-    /* Row 1: 頂部公式橫幅 */
-    .tv-banner {
-      border-radius: 9px; padding: 11px 13px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
-    }
-    .tv-banner.hk-theme {
-      background: linear-gradient(90deg, #6e270b 0%, #a84214 55%, #7c2e0e 100%);
-      border: 1px solid #f0883e;
-    }
-    .tv-banner.us-theme {
-      background: linear-gradient(90deg, #0a467d 0%, #146ec0 55%, #0c5291 100%);
-      border: 1px solid #49a7f5;
-    }
-    .tv-title-group { display: flex; align-items: center; gap: 9px; }
-    .tv-tag {
-      border: 1.5px solid rgba(255,255,255,0.88); border-radius: 4px;
-      padding: 2px 5px; font-size: 11px; line-height: 1.15; font-weight: 700; text-align: center;
-    }
-    .tv-main-name { font-size: 17.5px; font-weight: 800; }
-    .formula-pill {
-      font-size: 11.5px; font-weight: 700;
-      background: rgba(0,0,0,0.24); padding: 5px 9px; border-radius: 6px; line-height: 1.35;
-    }
-
-    /* Row 2: 檢視工具列 */
-    .sub-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .scope-pill {
-      padding: 5px 10px; border-radius: 99px; border: 1px solid #2b4c73;
-      background: #0d1c2f; color: var(--text-sub); font-size: 11.5px; font-weight: 700; cursor: pointer;
-    }
-    .scope-pill.active { background: #d8621c; color: #fff; border-color: #ffa940; }
-    .us-chip {
-      background: #0d1c2f; border: 1px solid #244366; border-radius: 99px;
-      padding: 5px 10px; font-size: 11.5px; color: #cfe4ff; font-weight: 600;
-    }
-
-    /* Row 3: Hero 狀態與四字方框印章 */
-    .hero-panel {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .hero-left { flex: 1; min-width: 210px; }
-    .hero-left .desc-line { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; line-height: 1.4; }
-    .hero-left .z-headline { font-size: 16px; font-weight: 800; margin-bottom: 9px; }
-    .stamp-boxes { display: inline-flex; gap: 5px; }
-    .stamp-char {
-      width: 36px; height: 36px; border: 2.5px solid var(--red); border-radius: 4px;
-      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
-    }
-    .hero-right { text-align: right; }
-    .hero-right .asof { font-size: 11.5px; color: var(--text-sub); font-weight: 600; }
-    .hero-right .big-score {
-      display: inline-block; margin-top: 4px; color: #fff;
-      font-size: 24px; font-weight: 900; padding: 4px 10px; border-radius: 6px;
-    }
-    .hero-right .sub-anchor { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
-
-    /* Row 4: 4格隱含變幅速算卡 */
-    .implied-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    @media (max-width: 560px) { .implied-grid { grid-template-columns: repeat(2, 1fr); } }
-    .imp-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
-      display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .imp-card .lbl { font-size: 11px; color: var(--text-sub); }
-    .imp-card .target-lvl { font-size: 13px; font-weight: 700; margin: 2px 0; }
-    .imp-card .move { font-size: 13px; font-weight: 800; }
-
-    /* Row 5, 6, 9: 圖表卡 */
-    .chart-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 6px 5px; display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .chart-header {
-      padding: 2px 8px 5px; display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--text-sub); font-weight: 600;
-    }
-    .main-plot { width: 100%; height: 345px; }
-    .sub-plot { width: 100%; height: 220px; }
-    .bottom-plot { width: 100%; height: 215px; }
-
-    /* Row 7: 下半部標題列 */
-    .sub-block-title {
-      padding-top: 4px; display: flex; justify-content: space-between; align-items: baseline;
-      flex-wrap: wrap; gap: 4px;
-    }
-    .sub-block-title h3 { font-size: 14.5px; font-weight: 800; color: #fff; }
-    .sub-block-title span { font-size: 11px; color: var(--text-sub); }
-
-    /* Row 8: 左邊港九新界 3 Part vs 右邊美股7大歷史頂底對照矩陣 (自動等高拍齊) */
-    .region-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 100%; }
-    @media (max-width: 640px) { .region-grid { grid-template-columns: 1fr; } }
-    .reg-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 9px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-    }
-    .reg-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-    .reg-name { font-size: 14px; font-weight: 800; }
-    .reg-tag { font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; }
-    .reg-stats {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;
-      background: var(--bg-card-alt); padding: 6px; border-radius: 6px; font-size: 11px;
-    }
-    .reg-stats .k { color: var(--text-sub); font-size: 10.5px; }
-    .reg-stats .v { font-weight: 800; font-size: 12px; margin-top: 1px; }
-    .mini-plot { width: 100%; height: 142px; }
-    .mini-btn {
-      width: 100%; padding: 6px; border-radius: 5px; border: 1px solid #355982;
-      background: #10243b; color: #ffa940; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .mini-btn:hover { background: #173454; }
-
-    .matrix-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
-      height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
-    }
-    .matrix-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    .matrix-table th, .matrix-table td {
-      padding: 7px 8px; border-bottom: 1px solid #1a314d; text-align: right;
-    }
-    .matrix-table th:first-child, .matrix-table td:first-child { text-align: left; }
-    .matrix-table th { color: var(--text-sub); font-weight: 700; background: #0d1b2d; }
-    .fair-cape-note {
-      background: var(--bg-card-alt); border: 1px solid #24456b; border-radius: 7px;
-      padding: 8px 10px; font-size: 11.5px; color: #cfe4ff; line-height: 1.45;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
-    }
-
-    .footer {
-      max-width: 1740px; margin: 8px auto 0; padding: 0 16px;
-      font-size: 11.5px; color: #6884a3; text-align: center; line-height: 1.5;
-    }
-  </style>
+  <title>香港樓市去老化估值與高性價比狙擊系統 (1997–至今)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
-<body>
-  <header class="master-bar">
-    <div class="brand-wrap">
-      <span class="brand-badge">v5 無GDP純現金流版</span>
-      <span class="brand-title">宏觀真實估值監測站｜左：香港樓市・右：美國股市</span>
-      <span class="sync-pill" id="syncBadge">模式：內置校準基線（放上雲端後每日自動同步最新 data.json）</span>
-    </div>
-    <div class="view-controls">
-      <button class="view-btn active" id="vbtn-split" onclick="setLayoutMode('split')">◫ 左右拍齊同屏</button>
-      <button class="view-btn" id="vbtn-hk" onclick="setLayoutMode('hk')">🇭🇰 單看樓市</button>
-      <button class="view-btn" id="vbtn-us" onclick="setLayoutMode('us')">🇺🇸 單看美股</button>
-      <a class="view-btn" href="./hk-sniper/" style="text-decoration:none;color:#ffd666;border-color:#c98a2c;">🎯 筍盤狙擊器</a>
-    </div>
-  </header>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-  <main class="split-workspace" id="workspace">
-    <!-- ==================== 左欄 (9行嚴格對齊)：香港樓市 ==================== -->
-    <section class="market-col" id="col-hk">
-      <!-- Row 1 -->
-      <div class="tv-banner hk-theme">
-        <div class="tv-title-group">
-          <div class="tv-tag">港樓<br>v5模型</div>
-          <div class="tv-main-name" id="hkBannerTitle">香港樓市真實估值指數</div>
+    <!-- 頂部標題與狀態列 -->
+    <header class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-900 text-white">抗通縮雙核版</span>
+          <span id="dataYmBadge" class="text-xs text-slate-500 font-medium">數據月份：載入中</span>
         </div>
-        <div class="formula-pill">45% 月供佔入息(DSR) ＋ 35% 按揭息差地心吸力 ＋ 20% 樓價入息比｜公允＝100點</div>
+        <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-1.5">香港樓市「去老化」真實估值 ＆ 筍盤還價狙擊系統</h1>
+        <p class="text-xs md:text-sm text-slate-500 mt-0.5">剔除 30 年舊樓折舊假象（以差估署質素調整售價÷租金指數 ＋ 扣除 22% 成本真實淨利差定價）</p>
       </div>
-      <!-- Row 2 -->
-      <div class="sub-toolbar">
-        <span style="font-size:11.5px;color:var(--text-sub);font-weight:700;">左圖檢視：</span>
-        <button class="scope-pill active" id="hkpill-overall" onclick="selectHkScope('overall')">全港整體</button>
-        <button class="scope-pill" id="hkpill-hk_island" onclick="selectHkScope('hk_island')">港島區</button>
-        <button class="scope-pill" id="hkpill-kowloon" onclick="selectHkScope('kowloon')">九龍區</button>
-        <button class="scope-pill" id="hkpill-new_territories" onclick="selectHkScope('new_territories')">新界區</button>
-      </div>
-      <!-- Row 3 -->
-      <div class="hero-panel">
-        <div class="hero-left">
-          <div class="desc-line" id="hkDescLine">--</div>
-          <div class="z-headline" id="hkZHeadline">--</div>
-          <div class="stamp-boxes" id="hkStamps"></div>
-        </div>
-        <div class="hero-right">
-          <div class="asof" id="hkAsOf">----/--</div>
-          <div class="big-score" id="hkBigScore" style="background:#c95617;">-- 點</div>
-          <div class="sub-anchor">去QE正常息口公允值 = 100.0 點</div>
+      <div id="regimeBadge" class="px-4 py-3 rounded-xl border text-sm font-bold flex items-center gap-2.5 shrink-0">
+        <span id="regimeDot" class="w-3 h-3 rounded-full"></span>
+        <div>
+          <div id="regimeTitle">--</div>
+          <div id="regimeSub" class="text-xs font-normal opacity-80">--</div>
         </div>
       </div>
-      <!-- Row 4 -->
-      <div class="implied-grid" id="hkImpliedGrid"></div>
-      <!-- Row 5 -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <span id="hkMainChartTitle">港樓真實估值走勢與對數標準差通道 (1997–2026)</span>
-          <span>100點 = 0σ 去QE健康中樞</span>
-        </div>
-        <div id="hkMainChart" class="main-plot"></div>
+    </header>
+
+    <!-- 四大核心指標卡 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500">1997至今真實租售比 Z-Score</div>
+        <div id="kpiPrZ" class="text-2xl font-extrabold text-slate-900 mt-1">--</div>
+        <div id="kpiPrDesc" class="text-xs text-slate-500 mt-1">--</div>
       </div>
-      <!-- Row 6 -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <span>供款佔入息 DSR (黃線) vs 淨收租息差 Carry (紅綠柱)</span>
-          <span>綠柱＝真・供平過租｜紅柱＝供貴過租</span>
-        </div>
-        <div id="hkSubChart" class="sub-plot"></div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500">真實淨回報 vs 按息利差</div>
+        <div id="kpiSpread" class="text-2xl font-extrabold mt-1">--</div>
+        <div id="kpiSpreadDesc" class="text-xs text-slate-500 mt-1">--</div>
       </div>
-      <!-- Row 7 -->
-      <div class="sub-block-title">
-        <h3>📍 港島・九龍・新界 3 Part 分區拆解 (1997–2026)</h3>
-        <span>484呎標準單位・7成按揭・30年供款</span>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500">差估署售價 / 租金指數</div>
+        <div id="kpiIdx" class="text-2xl font-extrabold text-slate-900 mt-1">--</div>
+        <div class="text-xs text-slate-500 mt-1">經差餉租值質素調整 (1999=100)</div>
       </div>
-      <!-- Row 8 -->
-      <div class="region-grid" id="hkRegionCards"></div>
-      <!-- Row 9 -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <span>港島 vs 九龍 vs 新界：三區真實估值 Z-Score 同場對比</span>
-          <span>0σ = 各區去QE公允中樞</span>
-        </div>
-        <div id="hkCompareChart" class="bottom-plot"></div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500">距離「正利差 +1%」高勝率買點</div>
+        <div id="kpiGap" class="text-2xl font-extrabold text-amber-600 mt-1">--</div>
+        <div id="kpiGapDesc" class="text-xs text-slate-500 mt-1">--</div>
       </div>
     </section>
 
-    <!-- ==================== 右欄 (9行嚴格對齊)：美國股市 ==================== -->
-    <section class="market-col" id="col-us">
-      <!-- Row 1 -->
-      <div class="tv-banner us-theme">
-        <div class="tv-title-group">
-          <div class="tv-tag">美股<br>v5模型</div>
-          <div class="tv-main-name">美股真實估值指數 (純盈利＋債息地心吸力)</div>
-        </div>
-        <div class="formula-pill">55% 席勒週期本益比(CAPE) ＋ 45% 10年美債風險溢價(ERP)｜公允＝100點</div>
-      </div>
-      <!-- Row 2 -->
-      <div class="sub-toolbar" id="usKpiStrip"></div>
-      <!-- Row 3 -->
-      <div class="hero-panel">
-        <div class="hero-left">
-          <div class="desc-line" id="usDescLine">--</div>
-          <div class="z-headline" id="usZHeadline">--</div>
-          <div class="stamp-boxes" id="usStamps"></div>
-        </div>
-        <div class="hero-right">
-          <div class="asof" id="usAsOf">----/--</div>
-          <div class="big-score" id="usBigScore" style="background:#1570c4;">-- 點</div>
-          <div class="sub-anchor">CAPE 20倍＋正常息差公允值 = 100.0 點</div>
-        </div>
-      </div>
-      <!-- Row 4 -->
-      <div class="implied-grid" id="usImpliedGrid"></div>
-      <!-- Row 5 -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <span>美股真實估值走勢與對數標準差通道 (1960–2026)</span>
-          <span>完整計入美企全球盈利・剔除GDP錯配</span>
-        </div>
-        <div id="usMainChart" class="main-plot"></div>
-      </div>
-      <!-- Row 6 -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <span>CAPE 盈利收益率 vs 10年美債息 及 ERP 淨息差 (紅綠柱)</span>
-          <span>紅柱＝無風險美債息高過盈利收益率</span>
-        </div>
-        <div id="usSubChart" class="sub-plot"></div>
-      </div>
-      <!-- Row 7 -->
-      <div class="sub-block-title">
-        <h3>🧭 美股 7 大歷史週期頂底息差對照表 (1968–2026)</h3>
-        <span>分辨「低息貴」與「高息債息抽血貴」</span>
-      </div>
-      <!-- Row 8 -->
-      <div class="matrix-card">
-        <table class="matrix-table" id="usHistoryTable"></table>
-        <div class="fair-cape-note" id="usFairCapeNote"></div>
-      </div>
-      <!-- Row 9 -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <span>10年期美債殖利率地心吸力敏感度推演 (3.00%–5.25%)</span>
-          <span>綠虛線＝100點公允中樞</span>
-        </div>
-        <div id="usSensitivityChart" class="bottom-plot"></div>
-      </div>
-    </section>
-  </main>
+    <!-- 主體左右雙欄：左邊宏觀圖表與三區拆解，右邊微觀筍盤還價狙擊器 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-  <footer class="footer">
-    宏觀真實估值監測站 v5（零 GDP 純現金流系統）｜數據源：香港差估署、統計處入息中位數、金管局按揭息率、美國 FRED (DGS10)、Shiller CAPE &amp; Yahoo Finance
-  </footer>
+      <!-- 左欄 (7 cols)：宏觀跨周期圖表 + 港九新界三層呎價真相 -->
+      <div class="lg:col-span-7 space-y-6">
 
-<script>
-function calcMortgageDSR(sqftPx, mortPct, hhInc) {
-  const loan = sqftPx * 484.0 * 0.70;
-  const rm = (mortPct / 100.0) / 12.0;
-  const n = 360;
-  const pmt = loan * (rm * Math.pow(1 + rm, n)) / (Math.pow(1 + rm, n) - 1);
-  return (pmt / hhInc) * 100.0;
-}
+        <!-- 圖表面板 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <h2 class="font-bold text-slate-900">1997–至今跨牛熊估值與利差通道</h2>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+              <button onclick="switchChart('pr')" id="tab-pr" class="px-3 py-1.5 rounded-md bg-white shadow-sm text-slate-900">真實租售比 SD</button>
+              <button onclick="switchChart('spread')" id="tab-spread" class="px-3 py-1.5 rounded-md text-slate-600">真實淨利差</button>
+              <button onclick="switchChart('scissors')" id="tab-scissors" class="px-3 py-1.5 rounded-md text-slate-600">價租剪刀差</button>
+            </div>
+          </div>
+          <div class="relative h-72 md:h-80">
+            <canvas id="macroChart"></canvas>
+          </div>
+          <p id="chartCaption" class="text-xs text-slate-500 mt-3 leading-relaxed"></p>
+        </div>
 
-function ratingFromZ(z) {
-  if (z >= 2.0) return { rating: "嚴重高估", color: "#ff4d4f" };
-  if (z >= 1.5) return { rating: "高度高估", color: "#ff6b4a" };
-  if (z >= 0.85) return { rating: "估值偏高", color: "#ffa940" };
-  if (z <= -1.6) return { rating: "歷史大底", color: "#13c2c2" };
-  if (z <= -0.85) return { rating: "估值偏低", color: "#73d13d" };
-  return { rating: "估值合理", color: "#c5d3e3" };
-}
+        <!-- 港九新界三層呎價拆解（修正九龍 $12,789 舊樓拉低錯覺） -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-bold text-slate-900">港、九、新界分區真實呎價三層拆解</h2>
+              <p class="text-xs text-slate-500 mt-0.5">並列差估署 B 類（含大量高齡唐樓）、C 類中產戶及 10–25 年核心鐵路盤估算基準</p>
+            </div>
+          </div>
+          <div id="districtCards" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
 
-function buildBaselineV5() {
-  const hkRaw = [
-    ["1997-10-31", 7780, 5910, 5620, 3.7, 10.00, 19000],
-    ["1998-10-31", 5320, 4030, 3810, 5.5,  9.75, 18000],
-    ["1999-12-31", 4552, 3437, 3245, 5.3,  8.50, 17500],
-    ["2000-12-31", 4048, 2943, 2910, 5.6,  8.00, 18000],
-    ["2001-12-31", 3607, 2627, 2588, 5.8,  4.50, 17800],
-    ["2002-12-31", 3154, 2286, 2277, 6.1,  2.80, 16500],
-    ["2003-07-31", 2802, 2024, 1970, 6.5,  2.50, 15500],
-    ["2004-12-31", 3830, 2999, 2580, 5.1,  2.35, 15700],
-    ["2005-12-31", 4533, 3530, 3018, 4.7,  5.25, 16000],
-    ["2006-12-31", 4835, 3541, 2896, 4.5,  5.00, 17100],
-    ["2007-12-31", 5619, 4304, 3120, 4.1,  4.00, 18000],
-    ["2008-12-31", 6562, 4871, 3515, 4.8,  2.40, 18500],
-    ["2009-12-31", 6575, 5068, 3639, 3.9,  1.40, 17500],
-    ["2010-12-31", 8054, 6484, 4374, 3.5,  1.10, 18000],
-    ["2011-12-31", 9503, 7557, 5231, 3.4,  1.90, 19600],
-    ["2012-12-31",10470, 8636, 6072, 3.2,  2.15, 20700],
-    ["2013-12-31",11739, 9538, 6984, 2.9,  2.15, 22200],
-    ["2014-12-31",11957,10033, 7500, 2.8,  2.10, 23500],
-    ["2015-09-30",13670,11108, 8687, 2.7,  1.95, 24800],
-    ["2016-12-31",12949,10680, 8449, 2.8,  1.85, 25500],
-    ["2017-12-31",14917,12093, 9847, 2.5,  2.15, 26800],
-    ["2018-08-31",16415,13538,11071, 2.4,  2.25, 28300],
-    ["2019-12-31",16990,14184,11606, 2.4,  2.50, 28900],
-    ["2020-12-31",16945,14871,12232, 2.4,  1.50, 26500],
-    ["2021-09-30",17157,14873,12648, 2.3,  1.45, 27500],
-    ["2022-12-31",16021,14070,12082, 2.6,  3.375,28300],
-    ["2023-12-31",14687,13090,11196, 3.0,  4.125,29500],
-    ["2024-12-31",13170,11718,10062, 3.4,  3.625,30000],
-    ["2025-12-31",12495,11454, 9732, 3.5,  3.50, 30200],
-    ["2026-10-31",14449,12769,10227, 3.6,  3.50, 30500]
-  ];
-  const FRICTION = 0.65, sigHK = 0.3435;
-  const hkBands = {
-    p2: +(100 * Math.exp(2 * sigHK)).toFixed(1),
-    p1: +(100 * Math.exp(sigHK)).toFixed(1),
-    tr: 100.0,
-    m1: +(100 * Math.exp(-sigHK)).toFixed(1),
-    m2: +(100 * Math.exp(-2 * sigHK)).toFixed(1)
-  };
-  function makeHkSeries(pxGetter, premFactor, labelName) {
-    const hist = hkRaw.map(r => {
-      const px = pxGetter(r), gy = r[4], mort = r[5], inc = r[6];
-      const dsrRaw = calcMortgageDSR(px, mort, inc);
-      const ptiRaw = (px * 484.0) / (inc * 12.0);
-      const netCarry = (gy - FRICTION) - mort;
-      const reqGy = Math.max(mort, 3.25) + FRICTION;
-      const idx = (0.45 * ((dsrRaw / premFactor) / 38.0) + 0.35 * (reqGy / gy) + 0.20 * ((ptiRaw / premFactor) / 10.0)) * 100.0;
-      const z = Math.log(idx / 100.0) / sigHK;
-      return {
-        date: r[0], index: +idx.toFixed(1), z_score: +z.toFixed(2),
-        dsr_pct: +dsrRaw.toFixed(1), pti_x: +ptiRaw.toFixed(1),
-        net_carry_pct: +netCarry.toFixed(2), sqft_hkd: Math.round(px)
-      };
-    });
-    const last = hist[hist.length - 1], rt = ratingFromZ(last.z_score);
-    return {
-      name: labelName, bands: hkBands,
-      summary: {
-        as_of: last.date.slice(0, 7).replace("-", "/"),
-        index_pts: last.index, z_score: last.z_score, rating: rt.rating, badge_color: rt.color,
-        sqft_hkd: last.sqft_hkd, dsr_pct: last.dsr_pct, pti_x: last.pti_x, net_carry_pct: last.net_carry_pct,
-        implied_moves: {
-          to_p1: +((hkBands.p1 / last.index - 1) * 100).toFixed(1),
-          to_fair: +((100.0 / last.index - 1) * 100).toFixed(1),
-          to_m1: +((hkBands.m1 / last.index - 1) * 100).toFixed(1),
-          to_m2: +((hkBands.m2 / last.index - 1) * 100).toFixed(1)
-        }
-      },
-      annotations: [
-        { date: "1997-10", label: `97頂 ${hist[0].index}點`, ay: -24 },
-        { date: "2003-07", label: `03沙士底 ${hist[6].index}點`, ay: 28 },
-        { date: "2021-09", label: `21頂 ${hist[24].index}點`, ay: -24 }
-      ],
-      history: hist
-    };
-  }
+      <!-- 右欄 (5 cols)：微觀「筍盤性價比 ＆ 目標還價狙擊器」 -->
+      <div class="lg:col-span-5">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4 sticky top-4">
+          <div>
+            <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">微觀買樓實戰計數機</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-0.5">筍盤性價比 ＆ 目標還價狙擊器</h2>
+            <p class="text-xs text-slate-500 mt-0.5">一鍵載入抗通縮核心屋苑或輸入放盤資料，反推「零負利差價」與「高勝率狙擊還價」</p>
+          </div>
 
-  const usRaw = [
-    ["1960-06-30", 17.2, 4.10], ["1965-06-30", 23.1, 4.20], ["1968-09-30", 24.1, 5.70],
-    ["1970-06-30", 15.6, 7.80], ["1973-01-31", 18.7, 6.50], ["1974-10-31",  9.8, 7.90],
-    ["1978-06-30",  9.3, 8.60], ["1982-07-31",  6.6,13.90], ["1987-08-31", 18.3, 8.80],
-    ["1990-10-31", 15.1, 8.70], ["1995-06-30", 22.2, 6.20], ["2000-03-31", 44.2, 6.20],
-    ["2002-09-30", 21.2, 3.90], ["2007-10-31", 27.3, 4.50], ["2009-02-28", 13.3, 3.00],
-    ["2013-06-30", 23.5, 2.50], ["2018-09-30", 32.6, 3.00], ["2020-03-31", 24.8, 0.70],
-    ["2021-11-30", 38.6, 1.50], ["2022-10-31", 27.1, 4.10], ["2024-06-30", 35.2, 4.30],
-    ["2026-05-31", 39.8, 4.40], ["2026-12-24", 38.4, 4.98]
-  ];
-  const sigUS = 0.4325;
-  const usBands = {
-    p2: +(100 * Math.exp(2 * sigUS)).toFixed(1),
-    p1: +(100 * Math.exp(sigUS)).toFixed(1),
-    tr: 100.0,
-    m1: +(100 * Math.exp(-sigUS)).toFixed(1),
-    m2: +(100 * Math.exp(-2 * sigUS)).toFixed(1)
-  };
-  const usHist = usRaw.map(r => {
-    const cape = r[1], y10 = r[2], ey = 100.0 / cape, erp = ey - y10;
-    const reqEy = Math.min(Math.max(y10, 2.5), 7.5) + 1.8;
-    const idx = (0.55 * (cape / 20.0) + 0.45 * (reqEy / ey)) * 100.0;
-    const z = Math.log(idx / 100.0) / sigUS;
-    return {
-      date: r[0], index: +idx.toFixed(1), z_score: +z.toFixed(2),
-      cape: +cape.toFixed(1), ey_pct: +ey.toFixed(2), us10y_pct: +y10.toFixed(2), erp_pct: +erp.toFixed(2)
-    };
-  });
-  const usLast = usHist[usHist.length - 1], usRt = ratingFromZ(usLast.z_score);
+          <!-- 抗通縮核心盤快速預設 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">快速載入抗通縮核心屋苑參考（標準兩房）：</label>
+            <div class="flex flex-wrap gap-1.5" id="presetButtons"></div>
+          </div>
 
-  return {
-    hk_property: {
-      overall: makeHkSeries(r => 0.22 * r[1] + 0.30 * r[2] + 0.48 * r[3], 1.000, "全港整體"),
-      regions: {
-        hk_island: makeHkSeries(r => r[1], 1.312, "港島區"),
-        kowloon: makeHkSeries(r => r[2], 0.980, "九龍區"),
-        new_territories: makeHkSeries(r => r[3], 0.869, "新界區")
-      }
-    },
-    us_market: {
-      bands: usBands,
-      summary: {
-        as_of: usLast.date.slice(0, 10).replace(/-/g, "/"),
-        index_pts: usLast.index, z_score: usLast.z_score, rating: usRt.rating, badge_color: usRt.color,
-        cape: usLast.cape, ey_pct: usLast.ey_pct, us10y_pct: usLast.us10y_pct, erp_pct: usLast.erp_pct,
-        implied_moves: {
-          to_p1: +((usBands.p1 / usLast.index - 1) * 100).toFixed(1),
-          to_fair: +((100.0 / usLast.index - 1) * 100).toFixed(1),
-          to_m1: +((usBands.m1 / usLast.index - 1) * 100).toFixed(1),
-          to_m2: +((usBands.m2 / usLast.index - 1) * 100).toFixed(1)
-        }
-      },
-      annotations: [
-        { date: "1968-09", label: "68頂 148點", ay: -24 },
-        { date: "1982-07", label: "82大底 46點", ay: 28 },
-        { date: "2000-03", label: "00科網頂 281點", ay: -24 },
-        { date: "2009-02", label: "09海嘯底 65點", ay: 28 },
-        { date: "2026-05", label: "26/05高 220點", ay: -24 }
-      ],
-      history: usHist
+          <!-- 輸入參數 -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-medium text-slate-600">業主放盤叫價（萬港元）</label>
+              <input id="inPrice" type="number" step="10" value="880" oninput="recalcSniper()" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600">實用面積（平方呎）</label>
+              <input id="inArea" type="number" step="5" value="466" oninput="recalcSniper()" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600">同類近期市值月租（港元）</label>
+              <input id="inRent" type="number" step="500" value="24500" oninput="recalcSniper()" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600">管理差餉維修扣除率 (%)</label>
+              <input id="inCostPct" type="number" step="1" value="22" oninput="recalcSniper()" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- 按揭息率滑桿（同步連動全局利差模擬） -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+            <div class="flex justify-between text-xs font-semibold">
+              <span class="text-slate-700">當前 / 模擬減息後實際按揭年利率</span>
+              <span id="lblMortRate" class="text-blue-700 font-bold">3.375%</span>
+            </div>
+            <input id="inMortRate" type="range" min="1.5" max="5.0" step="0.125" value="3.375" oninput="onMortgageSlider()" class="w-full mt-2 accent-blue-600" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+              <span>1.50% (大幅減息)</span>
+              <span>3.375% (2026年底現況)</span>
+              <span>5.00%</span>
+            </div>
+          </div>
+
+          <!-- 現價診斷結果 -->
+          <div class="rounded-xl p-4 bg-slate-900 text-white space-y-2">
+            <div class="flex justify-between items-center text-xs text-slate-300">
+              <span id="unitNameLabel">當前放盤診斷</span>
+              <span id="unitSqftLabel" class="font-mono">-- / 呎</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div>
+                <div class="text-[11px] text-slate-400">表面總回報</div>
+                <div id="outGrossYield" class="text-lg font-bold">--</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-slate-400">真實淨回報</div>
+                <div id="outNetYield" class="text-lg font-bold text-emerald-400">--</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-slate-400">真實淨息差</div>
+                <div id="outUnitSpread" class="text-lg font-bold">--</div>
+              </div>
+            </div>
+            <div id="outVerdict" class="text-xs pt-2 border-t border-slate-700 text-slate-200"></div>
+          </div>
+
+          <!-- 兩個具體目標還價位 -->
+          <div class="space-y-2.5">
+            <div class="rounded-xl p-3.5 border border-amber-200 bg-amber-50/70">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-amber-900">1. 打和防守價（消除負利差：淨回報 = 按息）</span>
+                <span id="outBreakevenCut" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">--</span>
+              </div>
+              <div id="outBreakevenPrice" class="text-base font-extrabold text-amber-950 mt-1">--</div>
+            </div>
+
+            <div class="rounded-xl p-3.5 border border-emerald-200 bg-emerald-50/70">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-emerald-900">2. 高性價比狙擊價（正利差 +1.0% 護城河）</span>
+                <span id="outSniperCut" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">--</span>
+              </div>
+              <div id="outSniperPrice" class="text-base font-extrabold text-emerald-950 mt-1">--</div>
+              <div class="text-[11px] text-emerald-800 mt-0.5">即使樓價日本化橫行，每月仍鎖定正現金流息差保護墊</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // 預載 1997-2026 代表性基準數據（執行 update_rvd_dashboard.py 後會自動替換為完整逐月官方序列）
+    /*__RVD_DATA_START__*/
+    window.RVD_DATA = {"updated_at": "2026-12-28 20:43", "latest_ym": "2026-10", "months_count": 358, "config": {"current_mortgage_rate": 3.375, "net_rent_factor": 0.78, "sqm_to_sqft": 10.7639, "core_railway_anchors_at_319": {"HK": 21300, "KLN": 18800, "NT": 18000}, "rvd_urls": {"rents_dist": "https://www.rvd.gov.hk/doc/en/statistics/his_data_1.xls", "prices_dist": "https://www.rvd.gov.hk/doc/en/statistics/his_data_2.xls", "rent_idx": "https://www.rvd.gov.hk/doc/en/statistics/his_data_3.xls", "price_idx": "https://www.rvd.gov.hk/doc/en/statistics/his_data_4.xls"}}, "stats": {"pr_mean": 140.72, "pr_sd": 42.03, "pr_minus_1sd": 98.69, "pr_minus_1_5sd": 77.67, "spread_mean": -0.76, "spread_sd": 2.05, "spread_plus_1sd": 1.3}, "districts": {"HK": {"name": "港島區", "data_ym": "2026-10", "class_b_sqft": 14188.2, "class_c_sqft": 18161.8, "core_railway_sqft": 21300, "rent_b_sqft": 41.0, "rent_c_sqft": 42.6, "gross_yield_b": 3.47, "net_yield_b": 2.71, "net_yield_c": 2.19}, "KLN": {"name": "九龍區", "data_ym": "2026-10", "class_b_sqft": 13292.3, "class_c_sqft": 15763.0, "core_railway_sqft": 18800, "rent_b_sqft": 38.9, "rent_c_sqft": 42.5, "gross_yield_b": 3.51, "net_yield_b": 2.74, "net_yield_c": 2.53}, "NT": {"name": "新界區", "data_ym": "2026-10", "class_b_sqft": 9952.2, "class_c_sqft": 11418.4, "core_railway_sqft": 18000, "rent_b_sqft": 28.5, "rent_c_sqft": 28.4, "gross_yield_b": 3.44, "net_yield_b": 2.68, "net_yield_c": 2.32}}, "series": [{"ym": "1997-01", "price_idx": 142.7, "rent_idx": 127.4, "price_norm97": 100.0, "rent_norm97": 100.0, "pr_ratio": 112.01, "gross_yield": 4.23, "net_yield": 3.3, "mortgage_rate": 9.25, "carry_spread": -5.95, "pr_z": -0.68, "spread_z": -2.53}, {"ym": "1997-02", "price_idx": 154.3, "rent_idx": 127.9, "price_norm97": 108.1, "rent_norm97": 100.4, "pr_ratio": 120.64, "gross_yield": 3.93, "net_yield": 3.06, "mortgage_rate": 9.25, "carry_spread": -6.19, "pr_z": -0.48, "spread_z": -2.64}, {"ym": "1997-03", "price_idx": 162.2, "rent_idx": 128.7, "price_norm97": 113.7, "rent_norm97": 101.0, "pr_ratio": 126.03, "gross_yield": 3.76, "net_yield": 2.93, "mortgage_rate": 9.25, "carry_spread": -6.32, "pr_z": -0.35, "spread_z": -2.71}, {"ym": "1997-04", "price_idx": 157.0, "rent_idx": 132.0, "price_norm97": 110.0, "rent_norm97": 103.6, "pr_ratio": 118.94, "gross_yield": 3.98, "net_yield": 3.11, "mortgage_rate": 9.25, "carry_spread": -6.14, "pr_z": -0.52, "spread_z": -2.62}, {"ym": "1997-05", "price_idx": 172.3, "rent_idx": 133.7, "price_norm97": 120.7, "rent_norm97": 104.9, "pr_ratio": 128.87, "gross_yield": 3.68, "net_yield": 2.87, "mortgage_rate": 9.25, "carry_spread": -6.38, "pr_z": -0.28, "spread_z": -2.74}, {"ym": "1997-06", "price_idx": 172.0, "rent_idx": 135.2, "price_norm97": 120.5, "rent_norm97": 106.1, "pr_ratio": 127.22, "gross_yield": 3.72, "net_yield": 2.9, "mortgage_rate": 9.25, "carry_spread": -6.35, "pr_z": -0.32, "spread_z": -2.72}, {"ym": "1997-07", "price_idx": 167.2, "rent_idx": 138.8, "price_norm97": 117.2, "rent_norm97": 108.9, "pr_ratio": 120.46, "gross_yield": 3.93, "net_yield": 3.07, "mortgage_rate": 9.25, "carry_spread": -6.18, "pr_z": -0.48, "spread_z": -2.64}, {"ym": "1997-08", "price_idx": 171.1, "rent_idx": 139.2, "price_norm97": 119.9, "rent_norm97": 109.3, "pr_ratio": 122.92, "gross_yield": 3.85, "net_yield": 3.01, "mortgage_rate": 9.25, "carry_spread": -6.24, "pr_z": -0.42, "spread_z": -2.67}, {"ym": "1997-09", "price_idx": 170.3, "rent_idx": 138.7, "price_norm97": 119.3, "rent_norm97": 108.9, "pr_ratio": 122.78, "gross_yield": 3.86, "net_yield": 3.01, "mortgage_rate": 9.25, "carry_spread": -6.24, "pr_z": -0.43, "spread_z": -2.67}, {"ym": "1997-10", "price_idx": 172.9, "rent_idx": 139.3, "price_norm97": 121.2, "rent_norm97": 109.3, "pr_ratio": 124.12, "gross_yield": 3.82, "net_yield": 2.98, "mortgage_rate": 9.25, "carry_spread": -6.27, "pr_z": -0.39, "spread_z": -2.68}, {"ym": "1997-11", "price_idx": 160.5, "rent_idx": 137.6, "price_norm97": 112.5, "rent_norm97": 108.0, "pr_ratio": 116.64, "gross_yield": 4.06, "net_yield": 3.17, "mortgage_rate": 9.25, "carry_spread": -6.08, "pr_z": -0.57, "spread_z": -2.59}, {"ym": "1997-12", "price_idx": 155.0, "rent_idx": 135.3, "price_norm97": 108.6, "rent_norm97": 106.2, "pr_ratio": 114.56, "gross_yield": 4.14, "net_yield": 3.23, "mortgage_rate": 9.25, "carry_spread": -6.02, "pr_z": -0.62, "spread_z": -2.56}, {"ym": "1998-01", "price_idx": 143.7, "rent_idx": 130.7, "price_norm97": 100.7, "rent_norm97": 102.6, "pr_ratio": 109.95, "gross_yield": 4.31, "net_yield": 3.36, "mortgage_rate": 9.75, "carry_spread": -6.39, "pr_z": -0.73, "spread_z": -2.74}, {"ym": "1998-02", "price_idx": 136.6, "rent_idx": 123.9, "price_norm97": 95.7, "rent_norm97": 97.3, "pr_ratio": 110.25, "gross_yield": 4.3, "net_yield": 3.35, "mortgage_rate": 9.75, "carry_spread": -6.4, "pr_z": -0.72, "spread_z": -2.75}, {"ym": "1998-03", "price_idx": 138.7, "rent_idx": 118.7, "price_norm97": 97.2, "rent_norm97": 93.2, "pr_ratio": 116.85, "gross_yield": 4.05, "net_yield": 3.16, "mortgage_rate": 9.75, "carry_spread": -6.59, "pr_z": -0.57, "spread_z": -2.84}, {"ym": "1998-04", "price_idx": 134.3, "rent_idx": 119.2, "price_norm97": 94.1, "rent_norm97": 93.6, "pr_ratio": 112.67, "gross_yield": 4.2, "net_yield": 3.28, "mortgage_rate": 9.75, "carry_spread": -6.47, "pr_z": -0.67, "spread_z": -2.78}, {"ym": "1998-05", "price_idx": 127.6, "rent_idx": 118.7, "price_norm97": 89.4, "rent_norm97": 93.2, "pr_ratio": 107.5, "gross_yield": 4.41, "net_yield": 3.44, "mortgage_rate": 9.75, "carry_spread": -6.31, "pr_z": -0.79, "spread_z": -2.7}, {"ym": "1998-06", "price_idx": 112.5, "rent_idx": 115.2, "price_norm97": 78.8, "rent_norm97": 90.4, "pr_ratio": 97.66, "gross_yield": 4.85, "net_yield": 3.78, "mortgage_rate": 9.75, "carry_spread": -5.97, "pr_z": -1.02, "spread_z": -2.54}, {"ym": "1998-07", "price_idx": 108.0, "rent_idx": 109.9, "price_norm97": 75.7, "rent_norm97": 86.3, "pr_ratio": 98.27, "gross_yield": 4.82, "net_yield": 3.76, "mortgage_rate": 9.75, "carry_spread": -5.99, "pr_z": -1.01, "spread_z": -2.55}, {"ym": "1998-08", "price_idx": 104.5, "rent_idx": 106.9, "price_norm97": 73.2, "rent_norm97": 83.9, "pr_ratio": 97.75, "gross_yield": 4.85, "net_yield": 3.78, "mortgage_rate": 9.75, "carry_spread": -5.97, "pr_z": -1.02, "spread_z": -2.54}, {"ym": "1998-09", "price_idx": 98.5, "rent_idx": 103.9, "price_norm97": 69.0, "rent_norm97": 81.6, "pr_ratio": 94.8, "gross_yield": 5.0, "net_yield": 3.9, "mortgage_rate": 9.75, "carry_spread": -5.85, "pr_z": -1.09, "spread_z": -2.48}, {"ym": "1998-10", "price_idx": 95.6, "rent_idx": 102.4, "price_norm97": 67.0, "rent_norm97": 80.4, "pr_ratio": 93.36, "gross_yield": 5.07, "net_yield": 3.96, "mortgage_rate": 9.75, "carry_spread": -5.79, "pr_z": -1.13, "spread_z": -2.45}, {"ym": "1998-11", "price_idx": 100.3, "rent_idx": 100.5, "price_norm97": 70.3, "rent_norm97": 78.9, "pr_ratio": 99.8, "gross_yield": 4.75, "net_yield": 3.7, "mortgage_rate": 9.75, "carry_spread": -6.05, "pr_z": -0.97, "spread_z": -2.58}, {"ym": "1998-12", "price_idx": 104.6, "rent_idx": 101.0, "price_norm97": 73.3, "rent_norm97": 79.3, "pr_ratio": 103.56, "gross_yield": 4.57, "net_yield": 3.57, "mortgage_rate": 9.75, "carry_spread": -6.18, "pr_z": -0.88, "spread_z": -2.64}, {"ym": "1999-01", "price_idx": 103.8, "rent_idx": 102.0, "price_norm97": 72.7, "rent_norm97": 80.1, "pr_ratio": 101.76, "gross_yield": 4.66, "net_yield": 3.63, "mortgage_rate": 8.5, "carry_spread": -4.87, "pr_z": -0.93, "spread_z": -2.0}, {"ym": "1999-02", "price_idx": 102.0, "rent_idx": 101.0, "price_norm97": 71.5, "rent_norm97": 79.3, "pr_ratio": 100.99, "gross_yield": 4.59, "net_yield": 3.58, "mortgage_rate": 8.5, "carry_spread": -4.92, "pr_z": -0.95, "spread_z": -2.03}, {"ym": "1999-03", "price_idx": 101.7, "rent_idx": 100.9, "price_norm97": 71.3, "rent_norm97": 79.2, "pr_ratio": 100.79, "gross_yield": 4.51, "net_yield": 3.52, "mortgage_rate": 8.5, "carry_spread": -4.98, "pr_z": -0.95, "spread_z": -2.05}, {"ym": "1999-04", "price_idx": 102.0, "rent_idx": 100.6, "price_norm97": 71.5, "rent_norm97": 79.0, "pr_ratio": 101.39, "gross_yield": 4.54, "net_yield": 3.54, "mortgage_rate": 8.5, "carry_spread": -4.96, "pr_z": -0.94, "spread_z": -2.04}, {"ym": "1999-05", "price_idx": 102.9, "rent_idx": 100.5, "price_norm97": 72.1, "rent_norm97": 78.9, "pr_ratio": 102.39, "gross_yield": 4.28, "net_yield": 3.34, "mortgage_rate": 8.5, "carry_spread": -5.16, "pr_z": -0.91, "spread_z": -2.14}, {"ym": "1999-06", "price_idx": 102.3, "rent_idx": 100.5, "price_norm97": 71.7, "rent_norm97": 78.9, "pr_ratio": 101.79, "gross_yield": 4.55, "net_yield": 3.55, "mortgage_rate": 8.5, "carry_spread": -4.95, "pr_z": -0.93, "spread_z": -2.04}, {"ym": "1999-07", "price_idx": 101.6, "rent_idx": 100.7, "price_norm97": 71.2, "rent_norm97": 79.0, "pr_ratio": 100.89, "gross_yield": 4.58, "net_yield": 3.57, "mortgage_rate": 8.5, "carry_spread": -4.93, "pr_z": -0.95, "spread_z": -2.03}, {"ym": "1999-08", "price_idx": 100.5, "rent_idx": 100.2, "price_norm97": 70.4, "rent_norm97": 78.6, "pr_ratio": 100.3, "gross_yield": 4.75, "net_yield": 3.7, "mortgage_rate": 8.5, "carry_spread": -4.8, "pr_z": -0.96, "spread_z": -1.97}, {"ym": "1999-09", "price_idx": 97.1, "rent_idx": 99.8, "price_norm97": 68.0, "rent_norm97": 78.3, "pr_ratio": 97.29, "gross_yield": 4.92, "net_yield": 3.83, "mortgage_rate": 8.5, "carry_spread": -4.67, "pr_z": -1.03, "spread_z": -1.9}, {"ym": "1999-10", "price_idx": 95.8, "rent_idx": 99.2, "price_norm97": 67.1, "rent_norm97": 77.9, "pr_ratio": 96.57, "gross_yield": 5.0, "net_yield": 3.9, "mortgage_rate": 8.5, "carry_spread": -4.6, "pr_z": -1.05, "spread_z": -1.87}, {"ym": "1999-11", "price_idx": 94.3, "rent_idx": 97.4, "price_norm97": 66.1, "rent_norm97": 76.5, "pr_ratio": 96.82, "gross_yield": 4.92, "net_yield": 3.84, "mortgage_rate": 8.5, "carry_spread": -4.66, "pr_z": -1.04, "spread_z": -1.9}, {"ym": "1999-12", "price_idx": 95.7, "rent_idx": 97.1, "price_norm97": 67.1, "rent_norm97": 76.2, "pr_ratio": 98.56, "gross_yield": 4.76, "net_yield": 3.72, "mortgage_rate": 8.5, "carry_spread": -4.78, "pr_z": -1.0, "spread_z": -1.96}, {"ym": "2000-01", "price_idx": 97.5, "rent_idx": 98.0, "price_norm97": 68.3, "rent_norm97": 76.9, "pr_ratio": 99.49, "gross_yield": 4.58, "net_yield": 3.58, "mortgage_rate": 8.0, "carry_spread": -4.42, "pr_z": -0.98, "spread_z": -1.78}, {"ym": "2000-02", "price_idx": 97.5, "rent_idx": 97.6, "price_norm97": 68.3, "rent_norm97": 76.6, "pr_ratio": 99.9, "gross_yield": 4.65, "net_yield": 3.62, "mortgage_rate": 8.0, "carry_spread": -4.38, "pr_z": -0.97, "spread_z": -1.76}, {"ym": "2000-03", "price_idx": 95.3, "rent_idx": 98.1, "price_norm97": 66.8, "rent_norm97": 77.0, "pr_ratio": 97.15, "gross_yield": 4.97, "net_yield": 3.88, "mortgage_rate": 8.0, "carry_spread": -4.12, "pr_z": -1.04, "spread_z": -1.64}, {"ym": "2000-04", "price_idx": 93.9, "rent_idx": 98.9, "price_norm97": 65.8, "rent_norm97": 77.6, "pr_ratio": 94.94, "gross_yield": 4.84, "net_yield": 3.77, "mortgage_rate": 8.0, "carry_spread": -4.23, "pr_z": -1.09, "spread_z": -1.69}, {"ym": "2000-05", "price_idx": 90.3, "rent_idx": 98.5, "price_norm97": 63.3, "rent_norm97": 77.3, "pr_ratio": 91.68, "gross_yield": 5.14, "net_yield": 4.01, "mortgage_rate": 8.0, "carry_spread": -3.99, "pr_z": -1.17, "spread_z": -1.57}, {"ym": "2000-06", "price_idx": 86.0, "rent_idx": 97.7, "price_norm97": 60.3, "rent_norm97": 76.7, "pr_ratio": 88.02, "gross_yield": 5.32, "net_yield": 4.15, "mortgage_rate": 8.0, "carry_spread": -3.85, "pr_z": -1.25, "spread_z": -1.5}, {"ym": "2000-07", "price_idx": 86.6, "rent_idx": 97.3, "price_norm97": 60.7, "rent_norm97": 76.4, "pr_ratio": 89.0, "gross_yield": 5.43, "net_yield": 4.24, "mortgage_rate": 8.0, "carry_spread": -3.76, "pr_z": -1.23, "spread_z": -1.46}, {"ym": "2000-08", "price_idx": 87.2, "rent_idx": 97.8, "price_norm97": 61.1, "rent_norm97": 76.8, "pr_ratio": 89.16, "gross_yield": 5.14, "net_yield": 4.01, "mortgage_rate": 8.0, "carry_spread": -3.99, "pr_z": -1.23, "spread_z": -1.57}, {"ym": "2000-09", "price_idx": 88.2, "rent_idx": 98.4, "price_norm97": 61.8, "rent_norm97": 77.2, "pr_ratio": 89.63, "gross_yield": 5.35, "net_yield": 4.18, "mortgage_rate": 8.0, "carry_spread": -3.82, "pr_z": -1.22, "spread_z": -1.49}, {"ym": "2000-10", "price_idx": 87.0, "rent_idx": 98.5, "price_norm97": 61.0, "rent_norm97": 77.3, "pr_ratio": 88.32, "gross_yield": 5.45, "net_yield": 4.25, "mortgage_rate": 8.0, "carry_spread": -3.75, "pr_z": -1.25, "spread_z": -1.46}, {"ym": "2000-11", "price_idx": 83.7, "rent_idx": 98.5, "price_norm97": 58.7, "rent_norm97": 77.3, "pr_ratio": 84.97, "gross_yield": 5.58, "net_yield": 4.35, "mortgage_rate": 8.0, "carry_spread": -3.65, "pr_z": -1.33, "spread_z": -1.41}, {"ym": "2000-12", "price_idx": 81.8, "rent_idx": 98.0, "price_norm97": 57.3, "rent_norm97": 76.9, "pr_ratio": 83.47, "gross_yield": 6.1, "net_yield": 4.76, "mortgage_rate": 8.0, "carry_spread": -3.24, "pr_z": -1.36, "spread_z": -1.21}, {"ym": "2001-01", "price_idx": 80.7, "rent_idx": 97.6, "price_norm97": 56.6, "rent_norm97": 76.6, "pr_ratio": 82.68, "gross_yield": 6.16, "net_yield": 4.8, "mortgage_rate": 5.25, "carry_spread": -0.45, "pr_z": -1.38, "spread_z": 0.15}, {"ym": "2001-02", "price_idx": 80.2, "rent_idx": 97.8, "price_norm97": 56.2, "rent_norm97": 76.8, "pr_ratio": 82.0, "gross_yield": 6.05, "net_yield": 4.72, "mortgage_rate": 5.25, "carry_spread": -0.53, "pr_z": -1.4, "spread_z": 0.11}, {"ym": "2001-03", "price_idx": 82.1, "rent_idx": 97.7, "price_norm97": 57.5, "rent_norm97": 76.7, "pr_ratio": 84.03, "gross_yield": 5.71, "net_yield": 4.45, "mortgage_rate": 5.25, "carry_spread": -0.8, "pr_z": -1.35, "spread_z": -0.02}, {"ym": "2001-04", "price_idx": 82.2, "rent_idx": 97.5, "price_norm97": 57.6, "rent_norm97": 76.5, "pr_ratio": 84.31, "gross_yield": 5.6, "net_yield": 4.37, "mortgage_rate": 5.25, "carry_spread": -0.88, "pr_z": -1.34, "spread_z": -0.06}, {"ym": "2001-05", "price_idx": 80.5, "rent_idx": 97.0, "price_norm97": 56.4, "rent_norm97": 76.1, "pr_ratio": 82.99, "gross_yield": 5.65, "net_yield": 4.41, "mortgage_rate": 5.25, "carry_spread": -0.84, "pr_z": -1.37, "spread_z": -0.04}, {"ym": "2001-06", "price_idx": 80.9, "rent_idx": 96.3, "price_norm97": 56.7, "rent_norm97": 75.6, "pr_ratio": 84.01, "gross_yield": 5.28, "net_yield": 4.12, "mortgage_rate": 5.25, "carry_spread": -1.13, "pr_z": -1.35, "spread_z": -0.18}, {"ym": "2001-07", "price_idx": 80.2, "rent_idx": 95.8, "price_norm97": 56.2, "rent_norm97": 75.2, "pr_ratio": 83.72, "gross_yield": 5.71, "net_yield": 4.45, "mortgage_rate": 5.25, "carry_spread": -0.8, "pr_z": -1.36, "spread_z": -0.02}, {"ym": "2001-08", "price_idx": 78.5, "rent_idx": 95.6, "price_norm97": 55.0, "rent_norm97": 75.0, "pr_ratio": 82.11, "gross_yield": 5.84, "net_yield": 4.56, "mortgage_rate": 5.25, "carry_spread": -0.69, "pr_z": -1.39, "spread_z": 0.03}, {"ym": "2001-09", "price_idx": 77.2, "rent_idx": 94.8, "price_norm97": 54.1, "rent_norm97": 74.4, "pr_ratio": 81.43, "gross_yield": 6.04, "net_yield": 4.71, "mortgage_rate": 5.25, "carry_spread": -0.54, "pr_z": -1.41, "spread_z": 0.11}, {"ym": "2001-10", "price_idx": 74.1, "rent_idx": 93.4, "price_norm97": 51.9, "rent_norm97": 73.3, "pr_ratio": 79.34, "gross_yield": 6.22, "net_yield": 4.85, "mortgage_rate": 5.25, "carry_spread": -0.4, "pr_z": -1.46, "spread_z": 0.17}, {"ym": "2001-11", "price_idx": 73.6, "rent_idx": 91.3, "price_norm97": 51.6, "rent_norm97": 71.7, "pr_ratio": 80.61, "gross_yield": 6.05, "net_yield": 4.72, "mortgage_rate": 5.25, "carry_spread": -0.53, "pr_z": -1.43, "spread_z": 0.11}, {"ym": "2001-12", "price_idx": 73.8, "rent_idx": 89.5, "price_norm97": 51.7, "rent_norm97": 70.3, "pr_ratio": 82.46, "gross_yield": 5.9, "net_yield": 4.6, "mortgage_rate": 5.25, "carry_spread": -0.65, "pr_z": -1.39, "spread_z": 0.05}, {"ym": "2002-01", "price_idx": 74.1, "rent_idx": 88.3, "price_norm97": 51.9, "rent_norm97": 69.3, "pr_ratio": 83.92, "gross_yield": 5.97, "net_yield": 4.65, "mortgage_rate": 3.25, "carry_spread": 1.4, "pr_z": -1.35, "spread_z": 1.05}, {"ym": "2002-02", "price_idx": 73.9, "rent_idx": 87.4, "price_norm97": 51.8, "rent_norm97": 68.6, "pr_ratio": 84.55, "gross_yield": 5.9, "net_yield": 4.61, "mortgage_rate": 3.25, "carry_spread": 1.36, "pr_z": -1.34, "spread_z": 1.03}, {"ym": "2002-03", "price_idx": 73.3, "rent_idx": 86.5, "price_norm97": 51.4, "rent_norm97": 67.9, "pr_ratio": 84.74, "gross_yield": 6.0, "net_yield": 4.68, "mortgage_rate": 3.25, "carry_spread": 1.43, "pr_z": -1.33, "spread_z": 1.07}, {"ym": "2002-04", "price_idx": 72.3, "rent_idx": 86.0, "price_norm97": 50.7, "rent_norm97": 67.5, "pr_ratio": 84.07, "gross_yield": 5.85, "net_yield": 4.56, "mortgage_rate": 3.25, "carry_spread": 1.31, "pr_z": -1.35, "spread_z": 1.01}, {"ym": "2002-05", "price_idx": 72.4, "rent_idx": 84.6, "price_norm97": 50.7, "rent_norm97": 66.4, "pr_ratio": 85.58, "gross_yield": 5.71, "net_yield": 4.46, "mortgage_rate": 3.25, "carry_spread": 1.21, "pr_z": -1.31, "spread_z": 0.96}, {"ym": "2002-06", "price_idx": 71.9, "rent_idx": 83.9, "price_norm97": 50.4, "rent_norm97": 65.9, "pr_ratio": 85.7, "gross_yield": 5.62, "net_yield": 4.39, "mortgage_rate": 3.25, "carry_spread": 1.14, "pr_z": -1.31, "spread_z": 0.92}, {"ym": "2002-07", "price_idx": 70.9, "rent_idx": 83.2, "price_norm97": 49.7, "rent_norm97": 65.3, "pr_ratio": 85.22, "gross_yield": 5.73, "net_yield": 4.47, "mortgage_rate": 3.25, "carry_spread": 1.22, "pr_z": -1.32, "spread_z": 0.96}, {"ym": "2002-08", "price_idx": 68.3, "rent_idx": 82.7, "price_norm97": 47.9, "rent_norm97": 64.9, "pr_ratio": 82.59, "gross_yield": 6.06, "net_yield": 4.73, "mortgage_rate": 3.25, "carry_spread": 1.48, "pr_z": -1.38, "spread_z": 1.09}, {"ym": "2002-09", "price_idx": 66.7, "rent_idx": 81.4, "price_norm97": 46.7, "rent_norm97": 63.9, "pr_ratio": 81.94, "gross_yield": 5.87, "net_yield": 4.58, "mortgage_rate": 3.25, "carry_spread": 1.33, "pr_z": -1.4, "spread_z": 1.02}, {"ym": "2002-10", "price_idx": 65.4, "rent_idx": 80.0, "price_norm97": 45.8, "rent_norm97": 62.8, "pr_ratio": 81.75, "gross_yield": 5.84, "net_yield": 4.55, "mortgage_rate": 3.25, "carry_spread": 1.3, "pr_z": -1.4, "spread_z": 1.0}, {"ym": "2002-11", "price_idx": 65.1, "rent_idx": 79.1, "price_norm97": 45.6, "rent_norm97": 62.1, "pr_ratio": 82.3, "gross_yield": 6.07, "net_yield": 4.74, "mortgage_rate": 3.25, "carry_spread": 1.49, "pr_z": -1.39, "spread_z": 1.09}, {"ym": "2002-12", "price_idx": 64.8, "rent_idx": 77.8, "price_norm97": 45.4, "rent_norm97": 61.1, "pr_ratio": 83.29, "gross_yield": 5.8, "net_yield": 4.52, "mortgage_rate": 3.25, "carry_spread": 1.27, "pr_z": -1.37, "spread_z": 0.99}, {"ym": "2003-01", "price_idx": 63.6, "rent_idx": 77.3, "price_norm97": 44.6, "rent_norm97": 60.7, "pr_ratio": 82.28, "gross_yield": 5.84, "net_yield": 4.56, "mortgage_rate": 2.5, "carry_spread": 2.06, "pr_z": -1.39, "spread_z": 1.37}, {"ym": "2003-02", "price_idx": 63.4, "rent_idx": 76.4, "price_norm97": 44.4, "rent_norm97": 60.0, "pr_ratio": 82.98, "gross_yield": 5.92, "net_yield": 4.62, "mortgage_rate": 2.5, "carry_spread": 2.12, "pr_z": -1.37, "spread_z": 1.4}, {"ym": "2003-03", "price_idx": 61.2, "rent_idx": 76.0, "price_norm97": 42.9, "rent_norm97": 59.7, "pr_ratio": 80.53, "gross_yield": 6.33, "net_yield": 4.93, "mortgage_rate": 2.5, "carry_spread": 2.43, "pr_z": -1.43, "spread_z": 1.55}, {"ym": "2003-04", "price_idx": 60.5, "rent_idx": 75.3, "price_norm97": 42.4, "rent_norm97": 59.1, "pr_ratio": 80.35, "gross_yield": 6.12, "net_yield": 4.77, "mortgage_rate": 2.5, "carry_spread": 2.27, "pr_z": -1.44, "spread_z": 1.47}, {"ym": "2003-05", "price_idx": 59.7, "rent_idx": 73.5, "price_norm97": 41.8, "rent_norm97": 57.7, "pr_ratio": 81.22, "gross_yield": 6.13, "net_yield": 4.78, "mortgage_rate": 2.5, "carry_spread": 2.28, "pr_z": -1.42, "spread_z": 1.48}, {"ym": "2003-06", "price_idx": 59.3, "rent_idx": 72.3, "price_norm97": 41.6, "rent_norm97": 56.8, "pr_ratio": 82.02, "gross_yield": 6.01, "net_yield": 4.69, "mortgage_rate": 2.5, "carry_spread": 2.19, "pr_z": -1.4, "spread_z": 1.44}, {"ym": "2003-07", "price_idx": 58.4, "rent_idx": 72.2, "price_norm97": 40.9, "rent_norm97": 56.7, "pr_ratio": 80.89, "gross_yield": 5.9, "net_yield": 4.6, "mortgage_rate": 2.5, "carry_spread": 2.1, "pr_z": -1.42, "spread_z": 1.39}, {"ym": "2003-08", "price_idx": 58.6, "rent_idx": 72.1, "price_norm97": 41.1, "rent_norm97": 56.6, "pr_ratio": 81.28, "gross_yield": 6.14, "net_yield": 4.79, "mortgage_rate": 2.5, "carry_spread": 2.29, "pr_z": -1.41, "spread_z": 1.48}, {"ym": "2003-09", "price_idx": 60.9, "rent_idx": 71.3, "price_norm97": 42.7, "rent_norm97": 56.0, "pr_ratio": 85.41, "gross_yield": 5.64, "net_yield": 4.4, "mortgage_rate": 2.5, "carry_spread": 1.9, "pr_z": -1.32, "spread_z": 1.29}, {"ym": "2003-10", "price_idx": 63.4, "rent_idx": 71.7, "price_norm97": 44.4, "rent_norm97": 56.3, "pr_ratio": 88.42, "gross_yield": 5.36, "net_yield": 4.18, "mortgage_rate": 2.5, "carry_spread": 1.68, "pr_z": -1.24, "spread_z": 1.19}, {"ym": "2003-11", "price_idx": 64.3, "rent_idx": 72.3, "price_norm97": 45.1, "rent_norm97": 56.8, "pr_ratio": 88.93, "gross_yield": 5.23, "net_yield": 4.08, "mortgage_rate": 2.5, "carry_spread": 1.58, "pr_z": -1.23, "spread_z": 1.14}, {"ym": "2003-12", "price_idx": 65.4, "rent_idx": 72.6, "price_norm97": 45.8, "rent_norm97": 57.0, "pr_ratio": 90.08, "gross_yield": 5.27, "net_yield": 4.11, "mortgage_rate": 2.5, "carry_spread": 1.61, "pr_z": -1.2, "spread_z": 1.15}, {"ym": "2004-01", "price_idx": 69.5, "rent_idx": 73.9, "price_norm97": 48.7, "rent_norm97": 58.0, "pr_ratio": 94.05, "gross_yield": 4.91, "net_yield": 3.83, "mortgage_rate": 2.35, "carry_spread": 1.48, "pr_z": -1.11, "spread_z": 1.09}, {"ym": "2004-02", "price_idx": 73.2, "rent_idx": 74.4, "price_norm97": 51.3, "rent_norm97": 58.4, "pr_ratio": 98.39, "gross_yield": 4.59, "net_yield": 3.58, "mortgage_rate": 2.35, "carry_spread": 1.23, "pr_z": -1.01, "spread_z": 0.97}, {"ym": "2004-03", "price_idx": 78.1, "rent_idx": 76.0, "price_norm97": 54.7, "rent_norm97": 59.7, "pr_ratio": 102.76, "gross_yield": 4.22, "net_yield": 3.29, "mortgage_rate": 2.35, "carry_spread": 0.94, "pr_z": -0.9, "spread_z": 0.83}, {"ym": "2004-04", "price_idx": 79.4, "rent_idx": 77.0, "price_norm97": 55.6, "rent_norm97": 60.4, "pr_ratio": 103.12, "gross_yield": 4.49, "net_yield": 3.5, "mortgage_rate": 2.35, "carry_spread": 1.15, "pr_z": -0.89, "spread_z": 0.93}, {"ym": "2004-05", "price_idx": 77.5, "rent_idx": 77.3, "price_norm97": 54.3, "rent_norm97": 60.7, "pr_ratio": 100.26, "gross_yield": 4.58, "net_yield": 3.57, "mortgage_rate": 2.35, "carry_spread": 1.22, "pr_z": -0.96, "spread_z": 0.96}, {"ym": "2004-06", "price_idx": 74.7, "rent_idx": 78.0, "price_norm97": 52.3, "rent_norm97": 61.2, "pr_ratio": 95.77, "gross_yield": 4.74, "net_yield": 3.7, "mortgage_rate": 2.35, "carry_spread": 1.35, "pr_z": -1.07, "spread_z": 1.03}, {"ym": "2004-07", "price_idx": 74.9, "rent_idx": 77.9, "price_norm97": 52.5, "rent_norm97": 61.1, "pr_ratio": 96.15, "gross_yield": 4.79, "net_yield": 3.73, "mortgage_rate": 2.35, "carry_spread": 1.38, "pr_z": -1.06, "spread_z": 1.04}, {"ym": "2004-08", "price_idx": 77.6, "rent_idx": 78.4, "price_norm97": 54.4, "rent_norm97": 61.5, "pr_ratio": 98.98, "gross_yield": 4.66, "net_yield": 3.63, "mortgage_rate": 2.35, "carry_spread": 1.28, "pr_z": -0.99, "spread_z": 0.99}, {"ym": "2004-09", "price_idx": 80.9, "rent_idx": 79.4, "price_norm97": 56.7, "rent_norm97": 62.3, "pr_ratio": 101.89, "gross_yield": 4.34, "net_yield": 3.39, "mortgage_rate": 2.35, "carry_spread": 1.04, "pr_z": -0.92, "spread_z": 0.88}, {"ym": "2004-10", "price_idx": 84.1, "rent_idx": 79.5, "price_norm97": 58.9, "rent_norm97": 62.4, "pr_ratio": 105.79, "gross_yield": 4.1, "net_yield": 3.2, "mortgage_rate": 2.35, "carry_spread": 0.85, "pr_z": -0.83, "spread_z": 0.78}, {"ym": "2004-11", "price_idx": 82.7, "rent_idx": 80.5, "price_norm97": 58.0, "rent_norm97": 63.2, "pr_ratio": 102.73, "gross_yield": 4.22, "net_yield": 3.29, "mortgage_rate": 2.35, "carry_spread": 0.94, "pr_z": -0.9, "spread_z": 0.83}, {"ym": "2004-12", "price_idx": 83.3, "rent_idx": 80.6, "price_norm97": 58.4, "rent_norm97": 63.3, "pr_ratio": 103.35, "gross_yield": 4.17, "net_yield": 3.26, "mortgage_rate": 2.35, "carry_spread": 0.91, "pr_z": -0.89, "spread_z": 0.81}, {"ym": "2005-01", "price_idx": 85.7, "rent_idx": 81.9, "price_norm97": 60.1, "rent_norm97": 64.3, "pr_ratio": 104.64, "gross_yield": 4.2, "net_yield": 3.28, "mortgage_rate": 4.5, "carry_spread": -1.22, "pr_z": -0.86, "spread_z": -0.22}, {"ym": "2005-02", "price_idx": 89.4, "rent_idx": 82.3, "price_norm97": 62.6, "rent_norm97": 64.6, "pr_ratio": 108.63, "gross_yield": 4.19, "net_yield": 3.27, "mortgage_rate": 4.5, "carry_spread": -1.23, "pr_z": -0.76, "spread_z": -0.23}, {"ym": "2005-03", "price_idx": 94.6, "rent_idx": 83.3, "price_norm97": 66.3, "rent_norm97": 65.4, "pr_ratio": 113.57, "gross_yield": 3.77, "net_yield": 2.94, "mortgage_rate": 4.5, "carry_spread": -1.56, "pr_z": -0.65, "spread_z": -0.39}, {"ym": "2005-04", "price_idx": 95.4, "rent_idx": 84.6, "price_norm97": 66.9, "rent_norm97": 66.4, "pr_ratio": 112.77, "gross_yield": 3.9, "net_yield": 3.04, "mortgage_rate": 4.5, "carry_spread": -1.46, "pr_z": -0.66, "spread_z": -0.34}, {"ym": "2005-05", "price_idx": 95.3, "rent_idx": 85.7, "price_norm97": 66.8, "rent_norm97": 67.3, "pr_ratio": 111.2, "gross_yield": 3.8, "net_yield": 2.96, "mortgage_rate": 4.5, "carry_spread": -1.54, "pr_z": -0.7, "spread_z": -0.38}, {"ym": "2005-06", "price_idx": 92.9, "rent_idx": 86.3, "price_norm97": 65.1, "rent_norm97": 67.7, "pr_ratio": 107.65, "gross_yield": 4.06, "net_yield": 3.17, "mortgage_rate": 4.5, "carry_spread": -1.33, "pr_z": -0.79, "spread_z": -0.28}, {"ym": "2005-07", "price_idx": 92.8, "rent_idx": 87.5, "price_norm97": 65.0, "rent_norm97": 68.7, "pr_ratio": 106.06, "gross_yield": 4.03, "net_yield": 3.14, "mortgage_rate": 4.5, "carry_spread": -1.36, "pr_z": -0.82, "spread_z": -0.29}, {"ym": "2005-08", "price_idx": 93.9, "rent_idx": 87.8, "price_norm97": 65.8, "rent_norm97": 68.9, "pr_ratio": 106.95, "gross_yield": 4.11, "net_yield": 3.21, "mortgage_rate": 4.5, "carry_spread": -1.29, "pr_z": -0.8, "spread_z": -0.26}, {"ym": "2005-09", "price_idx": 94.0, "rent_idx": 89.5, "price_norm97": 65.9, "rent_norm97": 70.3, "pr_ratio": 105.03, "gross_yield": 4.27, "net_yield": 3.33, "mortgage_rate": 4.5, "carry_spread": -1.17, "pr_z": -0.85, "spread_z": -0.2}, {"ym": "2005-10", "price_idx": 91.8, "rent_idx": 89.9, "price_norm97": 64.3, "rent_norm97": 70.6, "pr_ratio": 102.11, "gross_yield": 4.4, "net_yield": 3.43, "mortgage_rate": 4.5, "carry_spread": -1.07, "pr_z": -0.92, "spread_z": -0.15}, {"ym": "2005-11", "price_idx": 88.5, "rent_idx": 90.0, "price_norm97": 62.0, "rent_norm97": 70.6, "pr_ratio": 98.33, "gross_yield": 4.93, "net_yield": 3.85, "mortgage_rate": 4.5, "carry_spread": -0.65, "pr_z": -1.01, "spread_z": 0.05}, {"ym": "2005-12", "price_idx": 90.1, "rent_idx": 89.7, "price_norm97": 63.1, "rent_norm97": 70.4, "pr_ratio": 100.45, "gross_yield": 4.38, "net_yield": 3.42, "mortgage_rate": 4.5, "carry_spread": -1.08, "pr_z": -0.96, "spread_z": -0.16}, {"ym": "2006-01", "price_idx": 90.8, "rent_idx": 89.1, "price_norm97": 63.6, "rent_norm97": 69.9, "pr_ratio": 101.91, "gross_yield": 4.26, "net_yield": 3.33, "mortgage_rate": 5.25, "carry_spread": -1.92, "pr_z": -0.92, "spread_z": -0.56}, {"ym": "2006-02", "price_idx": 91.1, "rent_idx": 89.4, "price_norm97": 63.8, "rent_norm97": 70.2, "pr_ratio": 101.9, "gross_yield": 4.11, "net_yield": 3.21, "mortgage_rate": 5.25, "carry_spread": -2.04, "pr_z": -0.92, "spread_z": -0.62}, {"ym": "2006-03", "price_idx": 92.6, "rent_idx": 89.3, "price_norm97": 64.9, "rent_norm97": 70.1, "pr_ratio": 103.7, "gross_yield": 4.21, "net_yield": 3.29, "mortgage_rate": 5.25, "carry_spread": -1.96, "pr_z": -0.88, "spread_z": -0.58}, {"ym": "2006-04", "price_idx": 93.4, "rent_idx": 91.1, "price_norm97": 65.5, "rent_norm97": 71.5, "pr_ratio": 102.52, "gross_yield": 4.04, "net_yield": 3.15, "mortgage_rate": 5.25, "carry_spread": -2.1, "pr_z": -0.91, "spread_z": -0.65}, {"ym": "2006-05", "price_idx": 94.0, "rent_idx": 91.0, "price_norm97": 65.9, "rent_norm97": 71.4, "pr_ratio": 103.3, "gross_yield": 4.06, "net_yield": 3.16, "mortgage_rate": 5.25, "carry_spread": -2.09, "pr_z": -0.89, "spread_z": -0.65}, {"ym": "2006-06", "price_idx": 92.3, "rent_idx": 90.7, "price_norm97": 64.7, "rent_norm97": 71.2, "pr_ratio": 101.76, "gross_yield": 4.16, "net_yield": 3.24, "mortgage_rate": 5.25, "carry_spread": -2.01, "pr_z": -0.93, "spread_z": -0.61}, {"ym": "2006-07", "price_idx": 91.9, "rent_idx": 91.6, "price_norm97": 64.4, "rent_norm97": 71.9, "pr_ratio": 100.33, "gross_yield": 4.45, "net_yield": 3.47, "mortgage_rate": 5.25, "carry_spread": -1.78, "pr_z": -0.96, "spread_z": -0.5}, {"ym": "2006-08", "price_idx": 93.0, "rent_idx": 91.9, "price_norm97": 65.2, "rent_norm97": 72.1, "pr_ratio": 101.2, "gross_yield": 4.49, "net_yield": 3.5, "mortgage_rate": 5.25, "carry_spread": -1.75, "pr_z": -0.94, "spread_z": -0.48}, {"ym": "2006-09", "price_idx": 93.3, "rent_idx": 93.0, "price_norm97": 65.4, "rent_norm97": 73.0, "pr_ratio": 100.32, "gross_yield": 4.59, "net_yield": 3.58, "mortgage_rate": 5.25, "carry_spread": -1.67, "pr_z": -0.96, "spread_z": -0.44}, {"ym": "2006-10", "price_idx": 93.1, "rent_idx": 93.5, "price_norm97": 65.2, "rent_norm97": 73.4, "pr_ratio": 99.57, "gross_yield": 4.41, "net_yield": 3.44, "mortgage_rate": 5.25, "carry_spread": -1.81, "pr_z": -0.98, "spread_z": -0.51}, {"ym": "2006-11", "price_idx": 93.0, "rent_idx": 94.3, "price_norm97": 65.2, "rent_norm97": 74.0, "pr_ratio": 98.62, "gross_yield": 4.44, "net_yield": 3.46, "mortgage_rate": 5.25, "carry_spread": -1.79, "pr_z": -1.0, "spread_z": -0.5}, {"ym": "2006-12", "price_idx": 93.8, "rent_idx": 94.7, "price_norm97": 65.7, "rent_norm97": 74.3, "pr_ratio": 99.05, "gross_yield": 4.42, "net_yield": 3.45, "mortgage_rate": 5.25, "carry_spread": -1.8, "pr_z": -0.99, "spread_z": -0.51}, {"ym": "2007-01", "price_idx": 95.2, "rent_idx": 95.4, "price_norm97": 66.7, "rent_norm97": 74.9, "pr_ratio": 99.79, "gross_yield": 4.34, "net_yield": 3.38, "mortgage_rate": 4.5, "carry_spread": -1.12, "pr_z": -0.97, "spread_z": -0.18}, {"ym": "2007-02", "price_idx": 96.6, "rent_idx": 95.6, "price_norm97": 67.7, "rent_norm97": 75.0, "pr_ratio": 101.05, "gross_yield": 4.28, "net_yield": 3.34, "mortgage_rate": 4.5, "carry_spread": -1.16, "pr_z": -0.94, "spread_z": -0.19}, {"ym": "2007-03", "price_idx": 97.9, "rent_idx": 96.9, "price_norm97": 68.6, "rent_norm97": 76.1, "pr_ratio": 101.03, "gross_yield": 4.38, "net_yield": 3.42, "mortgage_rate": 4.5, "carry_spread": -1.08, "pr_z": -0.94, "spread_z": -0.16}, {"ym": "2007-04", "price_idx": 98.7, "rent_idx": 98.4, "price_norm97": 69.2, "rent_norm97": 77.2, "pr_ratio": 100.3, "gross_yield": 4.22, "net_yield": 3.29, "mortgage_rate": 4.5, "carry_spread": -1.21, "pr_z": -0.96, "spread_z": -0.22}, {"ym": "2007-05", "price_idx": 100.5, "rent_idx": 99.9, "price_norm97": 70.4, "rent_norm97": 78.4, "pr_ratio": 100.6, "gross_yield": 4.22, "net_yield": 3.29, "mortgage_rate": 4.5, "carry_spread": -1.21, "pr_z": -0.95, "spread_z": -0.22}, {"ym": "2007-06", "price_idx": 101.6, "rent_idx": 100.5, "price_norm97": 71.2, "rent_norm97": 78.9, "pr_ratio": 101.09, "gross_yield": 4.23, "net_yield": 3.3, "mortgage_rate": 4.5, "carry_spread": -1.2, "pr_z": -0.94, "spread_z": -0.21}, {"ym": "2007-07", "price_idx": 102.8, "rent_idx": 102.5, "price_norm97": 72.0, "rent_norm97": 80.5, "pr_ratio": 100.29, "gross_yield": 4.32, "net_yield": 3.37, "mortgage_rate": 4.5, "carry_spread": -1.13, "pr_z": -0.96, "spread_z": -0.18}, {"ym": "2007-08", "price_idx": 104.0, "rent_idx": 103.8, "price_norm97": 72.9, "rent_norm97": 81.5, "pr_ratio": 100.19, "gross_yield": 4.32, "net_yield": 3.37, "mortgage_rate": 4.5, "carry_spread": -1.13, "pr_z": -0.96, "spread_z": -0.18}, {"ym": "2007-09", "price_idx": 105.3, "rent_idx": 104.7, "price_norm97": 73.8, "rent_norm97": 82.2, "pr_ratio": 100.57, "gross_yield": 4.22, "net_yield": 3.29, "mortgage_rate": 4.5, "carry_spread": -1.21, "pr_z": -0.96, "spread_z": -0.22}, {"ym": "2007-10", "price_idx": 108.5, "rent_idx": 106.2, "price_norm97": 76.0, "rent_norm97": 83.4, "pr_ratio": 102.17, "gross_yield": 4.15, "net_yield": 3.24, "mortgage_rate": 4.5, "carry_spread": -1.26, "pr_z": -0.92, "spread_z": -0.24}, {"ym": "2007-11", "price_idx": 113.3, "rent_idx": 108.0, "price_norm97": 79.4, "rent_norm97": 84.8, "pr_ratio": 104.91, "gross_yield": 3.92, "net_yield": 3.05, "mortgage_rate": 4.5, "carry_spread": -1.45, "pr_z": -0.85, "spread_z": -0.34}, {"ym": "2007-12", "price_idx": 117.9, "rent_idx": 110.0, "price_norm97": 82.6, "rent_norm97": 86.3, "pr_ratio": 107.18, "gross_yield": 3.72, "net_yield": 2.9, "mortgage_rate": 4.5, "carry_spread": -1.6, "pr_z": -0.8, "spread_z": -0.41}, {"ym": "2008-01", "price_idx": 123.2, "rent_idx": 112.6, "price_norm97": 86.3, "rent_norm97": 88.4, "pr_ratio": 109.41, "gross_yield": 3.81, "net_yield": 2.97, "mortgage_rate": 2.75, "carry_spread": 0.22, "pr_z": -0.74, "spread_z": 0.48}, {"ym": "2008-02", "price_idx": 125.5, "rent_idx": 115.3, "price_norm97": 87.9, "rent_norm97": 90.5, "pr_ratio": 108.85, "gross_yield": 3.99, "net_yield": 3.11, "mortgage_rate": 2.75, "carry_spread": 0.36, "pr_z": -0.76, "spread_z": 0.54}, {"ym": "2008-03", "price_idx": 126.4, "rent_idx": 118.3, "price_norm97": 88.6, "rent_norm97": 92.9, "pr_ratio": 106.85, "gross_yield": 4.24, "net_yield": 3.31, "mortgage_rate": 2.75, "carry_spread": 0.56, "pr_z": -0.81, "spread_z": 0.64}, {"ym": "2008-04", "price_idx": 124.7, "rent_idx": 118.1, "price_norm97": 87.4, "rent_norm97": 92.7, "pr_ratio": 105.59, "gross_yield": 4.39, "net_yield": 3.43, "mortgage_rate": 2.75, "carry_spread": 0.68, "pr_z": -0.84, "spread_z": 0.7}, {"ym": "2008-05", "price_idx": 126.4, "rent_idx": 120.9, "price_norm97": 88.6, "rent_norm97": 94.9, "pr_ratio": 104.55, "gross_yield": 4.31, "net_yield": 3.36, "mortgage_rate": 2.75, "carry_spread": 0.61, "pr_z": -0.86, "spread_z": 0.67}, {"ym": "2008-06", "price_idx": 126.6, "rent_idx": 121.5, "price_norm97": 88.7, "rent_norm97": 95.4, "pr_ratio": 104.2, "gross_yield": 4.2, "net_yield": 3.28, "mortgage_rate": 2.75, "carry_spread": 0.53, "pr_z": -0.87, "spread_z": 0.63}, {"ym": "2008-07", "price_idx": 124.9, "rent_idx": 121.7, "price_norm97": 87.5, "rent_norm97": 95.5, "pr_ratio": 102.63, "gross_yield": 4.58, "net_yield": 3.57, "mortgage_rate": 2.75, "carry_spread": 0.82, "pr_z": -0.91, "spread_z": 0.77}, {"ym": "2008-08", "price_idx": 122.9, "rent_idx": 121.1, "price_norm97": 86.1, "rent_norm97": 95.1, "pr_ratio": 101.49, "gross_yield": 4.97, "net_yield": 3.88, "mortgage_rate": 2.75, "carry_spread": 1.13, "pr_z": -0.93, "spread_z": 0.92}, {"ym": "2008-09", "price_idx": 121.9, "rent_idx": 118.8, "price_norm97": 85.4, "rent_norm97": 93.2, "pr_ratio": 102.61, "gross_yield": 4.6, "net_yield": 3.59, "mortgage_rate": 2.75, "carry_spread": 0.84, "pr_z": -0.91, "spread_z": 0.78}, {"ym": "2008-10", "price_idx": 114.3, "rent_idx": 114.9, "price_norm97": 80.1, "rent_norm97": 90.2, "pr_ratio": 99.48, "gross_yield": 4.77, "net_yield": 3.72, "mortgage_rate": 2.75, "carry_spread": 0.97, "pr_z": -0.98, "spread_z": 0.84}, {"ym": "2008-11", "price_idx": 104.9, "rent_idx": 106.8, "price_norm97": 73.5, "rent_norm97": 83.8, "pr_ratio": 98.22, "gross_yield": 4.43, "net_yield": 3.46, "mortgage_rate": 2.75, "carry_spread": 0.71, "pr_z": -1.01, "spread_z": 0.72}, {"ym": "2008-12", "price_idx": 104.8, "rent_idx": 98.2, "price_norm97": 73.4, "rent_norm97": 77.1, "pr_ratio": 106.72, "gross_yield": 4.03, "net_yield": 3.15, "mortgage_rate": 2.75, "carry_spread": 0.4, "pr_z": -0.81, "spread_z": 0.56}, {"ym": "2009-01", "price_idx": 107.1, "rent_idx": 95.4, "price_norm97": 75.1, "rent_norm97": 74.9, "pr_ratio": 112.26, "gross_yield": 3.88, "net_yield": 3.03, "mortgage_rate": 1.6, "carry_spread": 1.43, "pr_z": -0.68, "spread_z": 1.07}, {"ym": "2009-02", "price_idx": 107.8, "rent_idx": 94.2, "price_norm97": 75.5, "rent_norm97": 73.9, "pr_ratio": 114.44, "gross_yield": 3.96, "net_yield": 3.09, "mortgage_rate": 1.6, "carry_spread": 1.49, "pr_z": -0.63, "spread_z": 1.09}, {"ym": "2009-03", "price_idx": 109.2, "rent_idx": 93.2, "price_norm97": 76.5, "rent_norm97": 73.2, "pr_ratio": 117.17, "gross_yield": 3.76, "net_yield": 2.93, "mortgage_rate": 1.6, "carry_spread": 1.33, "pr_z": -0.56, "spread_z": 1.02}, {"ym": "2009-04", "price_idx": 113.4, "rent_idx": 93.9, "price_norm97": 79.5, "rent_norm97": 73.7, "pr_ratio": 120.77, "gross_yield": 3.47, "net_yield": 2.71, "mortgage_rate": 1.6, "carry_spread": 1.11, "pr_z": -0.47, "spread_z": 0.91}, {"ym": "2009-05", "price_idx": 116.7, "rent_idx": 95.7, "price_norm97": 81.8, "rent_norm97": 75.1, "pr_ratio": 121.94, "gross_yield": 3.49, "net_yield": 2.72, "mortgage_rate": 1.6, "carry_spread": 1.12, "pr_z": -0.45, "spread_z": 0.91}, {"ym": "2009-06", "price_idx": 121.1, "rent_idx": 98.6, "price_norm97": 84.9, "rent_norm97": 77.4, "pr_ratio": 122.82, "gross_yield": 3.4, "net_yield": 2.65, "mortgage_rate": 1.6, "carry_spread": 1.05, "pr_z": -0.43, "spread_z": 0.88}, {"ym": "2009-07", "price_idx": 124.1, "rent_idx": 99.4, "price_norm97": 87.0, "rent_norm97": 78.0, "pr_ratio": 124.85, "gross_yield": 3.56, "net_yield": 2.78, "mortgage_rate": 1.6, "carry_spread": 1.18, "pr_z": -0.38, "spread_z": 0.94}, {"ym": "2009-08", "price_idx": 127.4, "rent_idx": 102.2, "price_norm97": 89.3, "rent_norm97": 80.2, "pr_ratio": 124.66, "gross_yield": 3.54, "net_yield": 2.76, "mortgage_rate": 1.6, "carry_spread": 1.16, "pr_z": -0.38, "spread_z": 0.93}, {"ym": "2009-09", "price_idx": 129.9, "rent_idx": 105.4, "price_norm97": 91.0, "rent_norm97": 82.7, "pr_ratio": 123.24, "gross_yield": 3.63, "net_yield": 2.83, "mortgage_rate": 1.6, "carry_spread": 1.23, "pr_z": -0.42, "spread_z": 0.97}, {"ym": "2009-10", "price_idx": 131.7, "rent_idx": 106.7, "price_norm97": 92.3, "rent_norm97": 83.8, "pr_ratio": 123.43, "gross_yield": 3.7, "net_yield": 2.89, "mortgage_rate": 1.6, "carry_spread": 1.29, "pr_z": -0.41, "spread_z": 1.0}, {"ym": "2009-11", "price_idx": 132.3, "rent_idx": 109.6, "price_norm97": 92.7, "rent_norm97": 86.0, "pr_ratio": 120.71, "gross_yield": 3.78, "net_yield": 2.95, "mortgage_rate": 1.6, "carry_spread": 1.35, "pr_z": -0.48, "spread_z": 1.03}, {"ym": "2009-12", "price_idx": 134.7, "rent_idx": 110.1, "price_norm97": 94.4, "rent_norm97": 86.4, "pr_ratio": 122.34, "gross_yield": 3.54, "net_yield": 2.76, "mortgage_rate": 1.6, "carry_spread": 1.16, "pr_z": -0.44, "spread_z": 0.93}, {"ym": "2010-01", "price_idx": 138.3, "rent_idx": 110.6, "price_norm97": 96.9, "rent_norm97": 86.8, "pr_ratio": 125.05, "gross_yield": 3.39, "net_yield": 2.64, "mortgage_rate": 1.5, "carry_spread": 1.14, "pr_z": -0.37, "spread_z": 0.92}, {"ym": "2010-02", "price_idx": 140.7, "rent_idx": 111.5, "price_norm97": 98.6, "rent_norm97": 87.5, "pr_ratio": 126.19, "gross_yield": 3.55, "net_yield": 2.77, "mortgage_rate": 1.5, "carry_spread": 1.27, "pr_z": -0.35, "spread_z": 0.99}, {"ym": "2010-03", "price_idx": 143.4, "rent_idx": 113.9, "price_norm97": 100.5, "rent_norm97": 89.4, "pr_ratio": 125.9, "gross_yield": 3.45, "net_yield": 2.69, "mortgage_rate": 1.5, "carry_spread": 1.19, "pr_z": -0.35, "spread_z": 0.95}, {"ym": "2010-04", "price_idx": 146.6, "rent_idx": 115.9, "price_norm97": 102.7, "rent_norm97": 91.0, "pr_ratio": 126.49, "gross_yield": 3.63, "net_yield": 2.83, "mortgage_rate": 1.5, "carry_spread": 1.33, "pr_z": -0.34, "spread_z": 1.02}, {"ym": "2010-05", "price_idx": 145.8, "rent_idx": 118.2, "price_norm97": 102.2, "rent_norm97": 92.8, "pr_ratio": 123.35, "gross_yield": 3.8, "net_yield": 2.97, "mortgage_rate": 1.5, "carry_spread": 1.47, "pr_z": -0.41, "spread_z": 1.09}, {"ym": "2010-06", "price_idx": 146.9, "rent_idx": 119.3, "price_norm97": 102.9, "rent_norm97": 93.6, "pr_ratio": 123.13, "gross_yield": 3.68, "net_yield": 2.87, "mortgage_rate": 1.5, "carry_spread": 1.37, "pr_z": -0.42, "spread_z": 1.04}, {"ym": "2010-07", "price_idx": 151.3, "rent_idx": 120.0, "price_norm97": 106.0, "rent_norm97": 94.2, "pr_ratio": 126.08, "gross_yield": 3.61, "net_yield": 2.82, "mortgage_rate": 1.5, "carry_spread": 1.32, "pr_z": -0.35, "spread_z": 1.01}, {"ym": "2010-08", "price_idx": 154.9, "rent_idx": 121.9, "price_norm97": 108.5, "rent_norm97": 95.7, "pr_ratio": 127.07, "gross_yield": 3.71, "net_yield": 2.89, "mortgage_rate": 1.5, "carry_spread": 1.39, "pr_z": -0.32, "spread_z": 1.05}, {"ym": "2010-09", "price_idx": 156.1, "rent_idx": 123.7, "price_norm97": 109.4, "rent_norm97": 97.1, "pr_ratio": 126.19, "gross_yield": 3.59, "net_yield": 2.8, "mortgage_rate": 1.5, "carry_spread": 1.3, "pr_z": -0.35, "spread_z": 1.0}, {"ym": "2010-10", "price_idx": 160.2, "rent_idx": 126.0, "price_norm97": 112.3, "rent_norm97": 98.9, "pr_ratio": 127.14, "gross_yield": 3.52, "net_yield": 2.74, "mortgage_rate": 1.5, "carry_spread": 1.24, "pr_z": -0.32, "spread_z": 0.97}, {"ym": "2010-11", "price_idx": 163.7, "rent_idx": 127.5, "price_norm97": 114.7, "rent_norm97": 100.1, "pr_ratio": 128.39, "gross_yield": 3.46, "net_yield": 2.7, "mortgage_rate": 1.5, "carry_spread": 1.2, "pr_z": -0.29, "spread_z": 0.95}, {"ym": "2010-12", "price_idx": 163.0, "rent_idx": 127.4, "price_norm97": 114.2, "rent_norm97": 100.0, "pr_ratio": 127.94, "gross_yield": 3.42, "net_yield": 2.67, "mortgage_rate": 1.5, "carry_spread": 1.17, "pr_z": -0.3, "spread_z": 0.94}, {"ym": "2011-01", "price_idx": 169.5, "rent_idx": 126.4, "price_norm97": 118.8, "rent_norm97": 99.2, "pr_ratio": 134.1, "gross_yield": 3.21, "net_yield": 2.5, "mortgage_rate": 1.85, "carry_spread": 0.65, "pr_z": -0.16, "spread_z": 0.69}, {"ym": "2011-02", "price_idx": 176.4, "rent_idx": 127.6, "price_norm97": 123.6, "rent_norm97": 100.2, "pr_ratio": 138.24, "gross_yield": 3.26, "net_yield": 2.54, "mortgage_rate": 1.85, "carry_spread": 0.69, "pr_z": -0.06, "spread_z": 0.71}, {"ym": "2011-03", "price_idx": 179.5, "rent_idx": 129.9, "price_norm97": 125.8, "rent_norm97": 102.0, "pr_ratio": 138.18, "gross_yield": 3.27, "net_yield": 2.55, "mortgage_rate": 1.85, "carry_spread": 0.7, "pr_z": -0.06, "spread_z": 0.71}, {"ym": "2011-04", "price_idx": 183.3, "rent_idx": 131.5, "price_norm97": 128.5, "rent_norm97": 103.2, "pr_ratio": 139.39, "gross_yield": 3.33, "net_yield": 2.6, "mortgage_rate": 1.85, "carry_spread": 0.75, "pr_z": -0.03, "spread_z": 0.73}, {"ym": "2011-05", "price_idx": 185.9, "rent_idx": 133.3, "price_norm97": 130.3, "rent_norm97": 104.6, "pr_ratio": 139.46, "gross_yield": 3.14, "net_yield": 2.45, "mortgage_rate": 1.85, "carry_spread": 0.6, "pr_z": -0.03, "spread_z": 0.66}, {"ym": "2011-06", "price_idx": 188.1, "rent_idx": 136.6, "price_norm97": 131.8, "rent_norm97": 107.2, "pr_ratio": 137.7, "gross_yield": 3.23, "net_yield": 2.52, "mortgage_rate": 1.85, "carry_spread": 0.67, "pr_z": -0.07, "spread_z": 0.7}, {"ym": "2011-07", "price_idx": 185.5, "rent_idx": 137.3, "price_norm97": 130.0, "rent_norm97": 107.8, "pr_ratio": 135.11, "gross_yield": 3.52, "net_yield": 2.75, "mortgage_rate": 1.85, "carry_spread": 0.9, "pr_z": -0.13, "spread_z": 0.81}, {"ym": "2011-08", "price_idx": 184.5, "rent_idx": 137.5, "price_norm97": 129.3, "rent_norm97": 107.9, "pr_ratio": 134.18, "gross_yield": 3.52, "net_yield": 2.75, "mortgage_rate": 1.85, "carry_spread": 0.9, "pr_z": -0.16, "spread_z": 0.81}, {"ym": "2011-09", "price_idx": 185.6, "rent_idx": 137.3, "price_norm97": 130.1, "rent_norm97": 107.8, "pr_ratio": 135.18, "gross_yield": 3.34, "net_yield": 2.6, "mortgage_rate": 1.85, "carry_spread": 0.75, "pr_z": -0.13, "spread_z": 0.73}, {"ym": "2011-10", "price_idx": 183.2, "rent_idx": 137.6, "price_norm97": 128.4, "rent_norm97": 108.0, "pr_ratio": 133.14, "gross_yield": 3.42, "net_yield": 2.67, "mortgage_rate": 1.85, "carry_spread": 0.82, "pr_z": -0.18, "spread_z": 0.77}, {"ym": "2011-11", "price_idx": 182.0, "rent_idx": 136.9, "price_norm97": 127.5, "rent_norm97": 107.5, "pr_ratio": 132.94, "gross_yield": 3.45, "net_yield": 2.69, "mortgage_rate": 1.85, "carry_spread": 0.84, "pr_z": -0.19, "spread_z": 0.78}, {"ym": "2011-12", "price_idx": 181.1, "rent_idx": 135.8, "price_norm97": 126.9, "rent_norm97": 106.6, "pr_ratio": 133.36, "gross_yield": 3.45, "net_yield": 2.69, "mortgage_rate": 1.85, "carry_spread": 0.84, "pr_z": -0.18, "spread_z": 0.78}, {"ym": "2012-01", "price_idx": 179.8, "rent_idx": 133.2, "price_norm97": 126.0, "rent_norm97": 104.6, "pr_ratio": 134.98, "gross_yield": 3.36, "net_yield": 2.62, "mortgage_rate": 2.15, "carry_spread": 0.47, "pr_z": -0.14, "spread_z": 0.6}, {"ym": "2012-02", "price_idx": 183.8, "rent_idx": 133.4, "price_norm97": 128.8, "rent_norm97": 104.7, "pr_ratio": 137.78, "gross_yield": 3.27, "net_yield": 2.55, "mortgage_rate": 2.15, "carry_spread": 0.4, "pr_z": -0.07, "spread_z": 0.56}, {"ym": "2012-03", "price_idx": 192.2, "rent_idx": 134.3, "price_norm97": 134.7, "rent_norm97": 105.4, "pr_ratio": 143.11, "gross_yield": 3.12, "net_yield": 2.43, "mortgage_rate": 2.15, "carry_spread": 0.28, "pr_z": 0.06, "spread_z": 0.51}, {"ym": "2012-04", "price_idx": 198.5, "rent_idx": 137.3, "price_norm97": 139.1, "rent_norm97": 107.8, "pr_ratio": 144.57, "gross_yield": 3.12, "net_yield": 2.43, "mortgage_rate": 2.15, "carry_spread": 0.28, "pr_z": 0.09, "spread_z": 0.51}, {"ym": "2012-05", "price_idx": 203.2, "rent_idx": 139.4, "price_norm97": 142.4, "rent_norm97": 109.4, "pr_ratio": 145.77, "gross_yield": 3.08, "net_yield": 2.4, "mortgage_rate": 2.15, "carry_spread": 0.25, "pr_z": 0.12, "spread_z": 0.49}, {"ym": "2012-06", "price_idx": 205.1, "rent_idx": 142.4, "price_norm97": 143.7, "rent_norm97": 111.8, "pr_ratio": 144.03, "gross_yield": 3.19, "net_yield": 2.49, "mortgage_rate": 2.15, "carry_spread": 0.34, "pr_z": 0.08, "spread_z": 0.54}, {"ym": "2012-07", "price_idx": 206.1, "rent_idx": 144.8, "price_norm97": 144.4, "rent_norm97": 113.7, "pr_ratio": 142.33, "gross_yield": 2.92, "net_yield": 2.28, "mortgage_rate": 2.15, "carry_spread": 0.13, "pr_z": 0.04, "spread_z": 0.43}, {"ym": "2012-08", "price_idx": 210.8, "rent_idx": 146.4, "price_norm97": 147.7, "rent_norm97": 114.9, "pr_ratio": 143.99, "gross_yield": 2.95, "net_yield": 2.3, "mortgage_rate": 2.15, "carry_spread": 0.15, "pr_z": 0.08, "spread_z": 0.44}, {"ym": "2012-09", "price_idx": 217.8, "rent_idx": 147.5, "price_norm97": 152.6, "rent_norm97": 115.8, "pr_ratio": 147.66, "gross_yield": 2.9, "net_yield": 2.26, "mortgage_rate": 2.15, "carry_spread": 0.11, "pr_z": 0.17, "spread_z": 0.42}, {"ym": "2012-10", "price_idx": 223.7, "rent_idx": 149.6, "price_norm97": 156.8, "rent_norm97": 117.4, "pr_ratio": 149.53, "gross_yield": 2.81, "net_yield": 2.19, "mortgage_rate": 2.15, "carry_spread": 0.04, "pr_z": 0.21, "spread_z": 0.39}, {"ym": "2012-11", "price_idx": 225.9, "rent_idx": 151.3, "price_norm97": 158.3, "rent_norm97": 118.8, "pr_ratio": 149.31, "gross_yield": 2.83, "net_yield": 2.21, "mortgage_rate": 2.15, "carry_spread": 0.06, "pr_z": 0.2, "spread_z": 0.4}, {"ym": "2012-12", "price_idx": 227.6, "rent_idx": 151.1, "price_norm97": 159.5, "rent_norm97": 118.6, "pr_ratio": 150.63, "gross_yield": 3.15, "net_yield": 2.46, "mortgage_rate": 2.15, "carry_spread": 0.31, "pr_z": 0.24, "spread_z": 0.52}, {"ym": "2013-01", "price_idx": 232.5, "rent_idx": 150.5, "price_norm97": 162.9, "rent_norm97": 118.1, "pr_ratio": 154.49, "gross_yield": 2.66, "net_yield": 2.08, "mortgage_rate": 2.15, "carry_spread": -0.07, "pr_z": 0.33, "spread_z": 0.34}, {"ym": "2013-02", "price_idx": 240.0, "rent_idx": 152.4, "price_norm97": 168.2, "rent_norm97": 119.6, "pr_ratio": 157.48, "gross_yield": 2.75, "net_yield": 2.14, "mortgage_rate": 2.15, "carry_spread": -0.01, "pr_z": 0.4, "spread_z": 0.36}, {"ym": "2013-03", "price_idx": 239.9, "rent_idx": 152.1, "price_norm97": 168.1, "rent_norm97": 119.4, "pr_ratio": 157.73, "gross_yield": 2.93, "net_yield": 2.29, "mortgage_rate": 2.15, "carry_spread": 0.14, "pr_z": 0.4, "spread_z": 0.44}, {"ym": "2013-04", "price_idx": 239.4, "rent_idx": 153.2, "price_norm97": 167.8, "rent_norm97": 120.3, "pr_ratio": 156.27, "gross_yield": 2.92, "net_yield": 2.28, "mortgage_rate": 2.15, "carry_spread": 0.13, "pr_z": 0.37, "spread_z": 0.43}, {"ym": "2013-05", "price_idx": 240.8, "rent_idx": 153.4, "price_norm97": 168.7, "rent_norm97": 120.4, "pr_ratio": 156.98, "gross_yield": 2.69, "net_yield": 2.1, "mortgage_rate": 2.15, "carry_spread": -0.05, "pr_z": 0.39, "spread_z": 0.35}, {"ym": "2013-06", "price_idx": 243.3, "rent_idx": 154.0, "price_norm97": 170.5, "rent_norm97": 120.9, "pr_ratio": 157.99, "gross_yield": 2.81, "net_yield": 2.19, "mortgage_rate": 2.15, "carry_spread": 0.04, "pr_z": 0.41, "spread_z": 0.39}, {"ym": "2013-07", "price_idx": 245.1, "rent_idx": 155.2, "price_norm97": 171.8, "rent_norm97": 121.8, "pr_ratio": 157.93, "gross_yield": 3.11, "net_yield": 2.43, "mortgage_rate": 2.15, "carry_spread": 0.28, "pr_z": 0.41, "spread_z": 0.51}, {"ym": "2013-08", "price_idx": 246.3, "rent_idx": 155.9, "price_norm97": 172.6, "rent_norm97": 122.4, "pr_ratio": 157.99, "gross_yield": 3.07, "net_yield": 2.39, "mortgage_rate": 2.15, "carry_spread": 0.24, "pr_z": 0.41, "spread_z": 0.49}, {"ym": "2013-09", "price_idx": 245.5, "rent_idx": 156.3, "price_norm97": 172.0, "rent_norm97": 122.7, "pr_ratio": 157.07, "gross_yield": 3.09, "net_yield": 2.41, "mortgage_rate": 2.15, "carry_spread": 0.26, "pr_z": 0.39, "spread_z": 0.5}, {"ym": "2013-10", "price_idx": 245.4, "rent_idx": 157.0, "price_norm97": 172.0, "rent_norm97": 123.2, "pr_ratio": 156.31, "gross_yield": 3.18, "net_yield": 2.48, "mortgage_rate": 2.15, "carry_spread": 0.33, "pr_z": 0.37, "spread_z": 0.53}, {"ym": "2013-11", "price_idx": 245.0, "rent_idx": 157.2, "price_norm97": 171.7, "rent_norm97": 123.4, "pr_ratio": 155.85, "gross_yield": 3.21, "net_yield": 2.5, "mortgage_rate": 2.15, "carry_spread": 0.35, "pr_z": 0.36, "spread_z": 0.54}, {"ym": "2013-12", "price_idx": 245.1, "rent_idx": 156.3, "price_norm97": 171.8, "rent_norm97": 122.7, "pr_ratio": 156.81, "gross_yield": 3.11, "net_yield": 2.43, "mortgage_rate": 2.15, "carry_spread": 0.28, "pr_z": 0.38, "spread_z": 0.51}, {"ym": "2014-01", "price_idx": 244.7, "rent_idx": 155.5, "price_norm97": 171.5, "rent_norm97": 122.1, "pr_ratio": 157.36, "gross_yield": 3.17, "net_yield": 2.47, "mortgage_rate": 2.15, "carry_spread": 0.32, "pr_z": 0.4, "spread_z": 0.53}, {"ym": "2014-02", "price_idx": 244.3, "rent_idx": 155.0, "price_norm97": 171.2, "rent_norm97": 121.7, "pr_ratio": 157.61, "gross_yield": 3.19, "net_yield": 2.49, "mortgage_rate": 2.15, "carry_spread": 0.34, "pr_z": 0.4, "spread_z": 0.54}, {"ym": "2014-03", "price_idx": 243.7, "rent_idx": 155.3, "price_norm97": 170.8, "rent_norm97": 121.9, "pr_ratio": 156.92, "gross_yield": 3.13, "net_yield": 2.44, "mortgage_rate": 2.15, "carry_spread": 0.29, "pr_z": 0.39, "spread_z": 0.51}, {"ym": "2014-04", "price_idx": 245.0, "rent_idx": 156.0, "price_norm97": 171.7, "rent_norm97": 122.4, "pr_ratio": 157.05, "gross_yield": 3.12, "net_yield": 2.43, "mortgage_rate": 2.15, "carry_spread": 0.28, "pr_z": 0.39, "spread_z": 0.51}, {"ym": "2014-05", "price_idx": 247.4, "rent_idx": 156.5, "price_norm97": 173.4, "rent_norm97": 122.8, "pr_ratio": 158.08, "gross_yield": 3.15, "net_yield": 2.46, "mortgage_rate": 2.15, "carry_spread": 0.31, "pr_z": 0.41, "spread_z": 0.52}, {"ym": "2014-06", "price_idx": 250.3, "rent_idx": 157.3, "price_norm97": 175.4, "rent_norm97": 123.5, "pr_ratio": 159.12, "gross_yield": 3.05, "net_yield": 2.38, "mortgage_rate": 2.15, "carry_spread": 0.23, "pr_z": 0.44, "spread_z": 0.48}, {"ym": "2014-07", "price_idx": 256.4, "rent_idx": 159.0, "price_norm97": 179.7, "rent_norm97": 124.8, "pr_ratio": 161.26, "gross_yield": 3.2, "net_yield": 2.5, "mortgage_rate": 2.15, "carry_spread": 0.35, "pr_z": 0.49, "spread_z": 0.54}, {"ym": "2014-08", "price_idx": 261.2, "rent_idx": 160.9, "price_norm97": 183.0, "rent_norm97": 126.3, "pr_ratio": 162.34, "gross_yield": 3.18, "net_yield": 2.48, "mortgage_rate": 2.15, "carry_spread": 0.33, "pr_z": 0.51, "spread_z": 0.53}, {"ym": "2014-09", "price_idx": 266.3, "rent_idx": 162.8, "price_norm97": 186.6, "rent_norm97": 127.8, "pr_ratio": 163.57, "gross_yield": 3.09, "net_yield": 2.41, "mortgage_rate": 2.15, "carry_spread": 0.26, "pr_z": 0.54, "spread_z": 0.5}, {"ym": "2014-10", "price_idx": 270.5, "rent_idx": 164.3, "price_norm97": 189.6, "rent_norm97": 129.0, "pr_ratio": 164.64, "gross_yield": 3.11, "net_yield": 2.43, "mortgage_rate": 2.15, "carry_spread": 0.28, "pr_z": 0.57, "spread_z": 0.51}, {"ym": "2014-11", "price_idx": 274.1, "rent_idx": 165.3, "price_norm97": 192.1, "rent_norm97": 129.7, "pr_ratio": 165.82, "gross_yield": 3.09, "net_yield": 2.41, "mortgage_rate": 2.15, "carry_spread": 0.26, "pr_z": 0.6, "spread_z": 0.5}, {"ym": "2014-12", "price_idx": 278.3, "rent_idx": 166.2, "price_norm97": 195.0, "rent_norm97": 130.5, "pr_ratio": 167.45, "gross_yield": 3.07, "net_yield": 2.4, "mortgage_rate": 2.15, "carry_spread": 0.25, "pr_z": 0.64, "spread_z": 0.49}, {"ym": "2015-01", "price_idx": 284.6, "rent_idx": 167.3, "price_norm97": 199.4, "rent_norm97": 131.3, "pr_ratio": 170.11, "gross_yield": 3.03, "net_yield": 2.36, "mortgage_rate": 2.15, "carry_spread": 0.21, "pr_z": 0.7, "spread_z": 0.47}, {"ym": "2015-02", "price_idx": 291.5, "rent_idx": 168.3, "price_norm97": 204.3, "rent_norm97": 132.1, "pr_ratio": 173.2, "gross_yield": 3.03, "net_yield": 2.36, "mortgage_rate": 2.15, "carry_spread": 0.21, "pr_z": 0.77, "spread_z": 0.47}, {"ym": "2015-03", "price_idx": 291.5, "rent_idx": 169.8, "price_norm97": 204.3, "rent_norm97": 133.3, "pr_ratio": 171.67, "gross_yield": 3.06, "net_yield": 2.38, "mortgage_rate": 2.15, "carry_spread": 0.23, "pr_z": 0.74, "spread_z": 0.48}, {"ym": "2015-04", "price_idx": 297.4, "rent_idx": 171.3, "price_norm97": 208.4, "rent_norm97": 134.5, "pr_ratio": 173.61, "gross_yield": 2.96, "net_yield": 2.31, "mortgage_rate": 2.15, "carry_spread": 0.16, "pr_z": 0.78, "spread_z": 0.45}, {"ym": "2015-05", "price_idx": 298.8, "rent_idx": 173.1, "price_norm97": 209.4, "rent_norm97": 135.9, "pr_ratio": 172.62, "gross_yield": 2.99, "net_yield": 2.34, "mortgage_rate": 2.15, "carry_spread": 0.19, "pr_z": 0.76, "spread_z": 0.46}, {"ym": "2015-06", "price_idx": 301.3, "rent_idx": 174.1, "price_norm97": 211.1, "rent_norm97": 136.7, "pr_ratio": 173.06, "gross_yield": 2.93, "net_yield": 2.29, "mortgage_rate": 2.15, "carry_spread": 0.14, "pr_z": 0.77, "spread_z": 0.44}, {"ym": "2015-07", "price_idx": 304.1, "rent_idx": 175.2, "price_norm97": 213.1, "rent_norm97": 137.5, "pr_ratio": 173.57, "gross_yield": 2.98, "net_yield": 2.32, "mortgage_rate": 2.15, "carry_spread": 0.17, "pr_z": 0.78, "spread_z": 0.45}, {"ym": "2015-08", "price_idx": 305.3, "rent_idx": 177.0, "price_norm97": 213.9, "rent_norm97": 138.9, "pr_ratio": 172.49, "gross_yield": 3.04, "net_yield": 2.37, "mortgage_rate": 2.15, "carry_spread": 0.22, "pr_z": 0.76, "spread_z": 0.48}, {"ym": "2015-09", "price_idx": 306.1, "rent_idx": 177.5, "price_norm97": 214.5, "rent_norm97": 139.3, "pr_ratio": 172.45, "gross_yield": 3.01, "net_yield": 2.35, "mortgage_rate": 2.15, "carry_spread": 0.2, "pr_z": 0.75, "spread_z": 0.47}, {"ym": "2015-10", "price_idx": 302.3, "rent_idx": 175.5, "price_norm97": 211.8, "rent_norm97": 137.8, "pr_ratio": 172.25, "gross_yield": 3.13, "net_yield": 2.44, "mortgage_rate": 2.15, "carry_spread": 0.29, "pr_z": 0.75, "spread_z": 0.51}, {"ym": "2015-11", "price_idx": 293.4, "rent_idx": 173.7, "price_norm97": 205.6, "rent_norm97": 136.3, "pr_ratio": 168.91, "gross_yield": 3.14, "net_yield": 2.45, "mortgage_rate": 2.15, "carry_spread": 0.3, "pr_z": 0.67, "spread_z": 0.52}, {"ym": "2015-12", "price_idx": 285.0, "rent_idx": 171.2, "price_norm97": 199.7, "rent_norm97": 134.4, "pr_ratio": 166.47, "gross_yield": 3.18, "net_yield": 2.48, "mortgage_rate": 2.15, "carry_spread": 0.33, "pr_z": 0.61, "spread_z": 0.53}, {"ym": "2016-01", "price_idx": 279.0, "rent_idx": 168.8, "price_norm97": 195.5, "rent_norm97": 132.5, "pr_ratio": 165.28, "gross_yield": 3.15, "net_yield": 2.46, "mortgage_rate": 2.15, "carry_spread": 0.31, "pr_z": 0.58, "spread_z": 0.52}, {"ym": "2016-02", "price_idx": 273.7, "rent_idx": 163.9, "price_norm97": 191.8, "rent_norm97": 128.6, "pr_ratio": 166.99, "gross_yield": 3.0, "net_yield": 2.34, "mortgage_rate": 2.15, "carry_spread": 0.19, "pr_z": 0.62, "spread_z": 0.46}, {"ym": "2016-03", "price_idx": 271.4, "rent_idx": 163.5, "price_norm97": 190.2, "rent_norm97": 128.3, "pr_ratio": 165.99, "gross_yield": 2.99, "net_yield": 2.33, "mortgage_rate": 2.15, "carry_spread": 0.18, "pr_z": 0.6, "spread_z": 0.46}, {"ym": "2016-04", "price_idx": 273.3, "rent_idx": 163.4, "price_norm97": 191.5, "rent_norm97": 128.3, "pr_ratio": 167.26, "gross_yield": 2.94, "net_yield": 2.3, "mortgage_rate": 2.15, "carry_spread": 0.15, "pr_z": 0.63, "spread_z": 0.44}, {"ym": "2016-05", "price_idx": 275.8, "rent_idx": 164.8, "price_norm97": 193.3, "rent_norm97": 129.4, "pr_ratio": 167.35, "gross_yield": 2.97, "net_yield": 2.32, "mortgage_rate": 2.15, "carry_spread": 0.17, "pr_z": 0.63, "spread_z": 0.45}, {"ym": "2016-06", "price_idx": 276.4, "rent_idx": 166.1, "price_norm97": 193.7, "rent_norm97": 130.4, "pr_ratio": 166.41, "gross_yield": 2.98, "net_yield": 2.32, "mortgage_rate": 2.15, "carry_spread": 0.17, "pr_z": 0.61, "spread_z": 0.45}, {"ym": "2016-07", "price_idx": 281.7, "rent_idx": 167.6, "price_norm97": 197.4, "rent_norm97": 131.6, "pr_ratio": 168.08, "gross_yield": 2.98, "net_yield": 2.32, "mortgage_rate": 2.15, "carry_spread": 0.17, "pr_z": 0.65, "spread_z": 0.45}, {"ym": "2016-08", "price_idx": 287.4, "rent_idx": 170.1, "price_norm97": 201.4, "rent_norm97": 133.5, "pr_ratio": 168.96, "gross_yield": 3.03, "net_yield": 2.36, "mortgage_rate": 2.15, "carry_spread": 0.21, "pr_z": 0.67, "spread_z": 0.47}, {"ym": "2016-09", "price_idx": 296.2, "rent_idx": 171.8, "price_norm97": 207.6, "rent_norm97": 134.9, "pr_ratio": 172.41, "gross_yield": 2.88, "net_yield": 2.24, "mortgage_rate": 2.15, "carry_spread": 0.09, "pr_z": 0.75, "spread_z": 0.41}, {"ym": "2016-10", "price_idx": 304.3, "rent_idx": 172.9, "price_norm97": 213.2, "rent_norm97": 135.7, "pr_ratio": 176.0, "gross_yield": 2.86, "net_yield": 2.23, "mortgage_rate": 2.15, "carry_spread": 0.08, "pr_z": 0.84, "spread_z": 0.41}, {"ym": "2016-11", "price_idx": 306.7, "rent_idx": 172.0, "price_norm97": 214.9, "rent_norm97": 135.0, "pr_ratio": 178.31, "gross_yield": 2.94, "net_yield": 2.29, "mortgage_rate": 2.15, "carry_spread": 0.14, "pr_z": 0.89, "spread_z": 0.44}, {"ym": "2016-12", "price_idx": 307.4, "rent_idx": 173.6, "price_norm97": 215.4, "rent_norm97": 136.3, "pr_ratio": 177.07, "gross_yield": 2.96, "net_yield": 2.31, "mortgage_rate": 2.15, "carry_spread": 0.16, "pr_z": 0.86, "spread_z": 0.45}, {"ym": "2017-01", "price_idx": 309.7, "rent_idx": 175.4, "price_norm97": 217.0, "rent_norm97": 137.7, "pr_ratio": 176.57, "gross_yield": 2.92, "net_yield": 2.28, "mortgage_rate": 2.15, "carry_spread": 0.13, "pr_z": 0.85, "spread_z": 0.43}, {"ym": "2017-02", "price_idx": 314.0, "rent_idx": 176.6, "price_norm97": 220.0, "rent_norm97": 138.6, "pr_ratio": 177.8, "gross_yield": 2.84, "net_yield": 2.21, "mortgage_rate": 2.15, "carry_spread": 0.06, "pr_z": 0.88, "spread_z": 0.4}, {"ym": "2017-03", "price_idx": 321.2, "rent_idx": 178.4, "price_norm97": 225.1, "rent_norm97": 140.0, "pr_ratio": 180.04, "gross_yield": 2.84, "net_yield": 2.21, "mortgage_rate": 2.15, "carry_spread": 0.06, "pr_z": 0.94, "spread_z": 0.4}, {"ym": "2017-04", "price_idx": 330.0, "rent_idx": 179.7, "price_norm97": 231.3, "rent_norm97": 141.1, "pr_ratio": 183.64, "gross_yield": 2.74, "net_yield": 2.14, "mortgage_rate": 2.15, "carry_spread": -0.01, "pr_z": 1.02, "spread_z": 0.36}, {"ym": "2017-05", "price_idx": 333.6, "rent_idx": 182.1, "price_norm97": 233.8, "rent_norm97": 142.9, "pr_ratio": 183.2, "gross_yield": 2.9, "net_yield": 2.26, "mortgage_rate": 2.15, "carry_spread": 0.11, "pr_z": 1.01, "spread_z": 0.42}, {"ym": "2017-06", "price_idx": 336.1, "rent_idx": 182.8, "price_norm97": 235.5, "rent_norm97": 143.5, "pr_ratio": 183.86, "gross_yield": 2.8, "net_yield": 2.18, "mortgage_rate": 2.15, "carry_spread": 0.03, "pr_z": 1.03, "spread_z": 0.38}, {"ym": "2017-07", "price_idx": 337.5, "rent_idx": 183.6, "price_norm97": 236.5, "rent_norm97": 144.1, "pr_ratio": 183.82, "gross_yield": 2.91, "net_yield": 2.27, "mortgage_rate": 2.15, "carry_spread": 0.12, "pr_z": 1.03, "spread_z": 0.43}, {"ym": "2017-08", "price_idx": 339.7, "rent_idx": 185.7, "price_norm97": 238.1, "rent_norm97": 145.8, "pr_ratio": 182.93, "gross_yield": 2.86, "net_yield": 2.23, "mortgage_rate": 2.15, "carry_spread": 0.08, "pr_z": 1.0, "spread_z": 0.41}, {"ym": "2017-09", "price_idx": 340.8, "rent_idx": 186.0, "price_norm97": 238.8, "rent_norm97": 146.0, "pr_ratio": 183.23, "gross_yield": 2.83, "net_yield": 2.2, "mortgage_rate": 2.15, "carry_spread": 0.05, "pr_z": 1.01, "spread_z": 0.39}, {"ym": "2017-10", "price_idx": 344.2, "rent_idx": 186.7, "price_norm97": 241.2, "rent_norm97": 146.5, "pr_ratio": 184.36, "gross_yield": 2.84, "net_yield": 2.22, "mortgage_rate": 2.15, "carry_spread": 0.07, "pr_z": 1.04, "spread_z": 0.4}, {"ym": "2017-11", "price_idx": 347.2, "rent_idx": 187.2, "price_norm97": 243.3, "rent_norm97": 146.9, "pr_ratio": 185.47, "gross_yield": 2.78, "net_yield": 2.17, "mortgage_rate": 2.15, "carry_spread": 0.02, "pr_z": 1.06, "spread_z": 0.38}, {"ym": "2017-12", "price_idx": 352.7, "rent_idx": 187.5, "price_norm97": 247.2, "rent_norm97": 147.2, "pr_ratio": 188.11, "gross_yield": 2.81, "net_yield": 2.19, "mortgage_rate": 2.15, "carry_spread": 0.04, "pr_z": 1.13, "spread_z": 0.39}, {"ym": "2018-01", "price_idx": 358.4, "rent_idx": 187.2, "price_norm97": 251.2, "rent_norm97": 146.9, "pr_ratio": 191.45, "gross_yield": 2.76, "net_yield": 2.15, "mortgage_rate": 2.38, "carry_spread": -0.23, "pr_z": 1.21, "spread_z": 0.26}, {"ym": "2018-02", "price_idx": 364.5, "rent_idx": 187.5, "price_norm97": 255.4, "rent_norm97": 147.2, "pr_ratio": 194.4, "gross_yield": 2.65, "net_yield": 2.07, "mortgage_rate": 2.38, "carry_spread": -0.31, "pr_z": 1.28, "spread_z": 0.22}, {"ym": "2018-03", "price_idx": 370.0, "rent_idx": 189.1, "price_norm97": 259.3, "rent_norm97": 148.4, "pr_ratio": 195.66, "gross_yield": 2.74, "net_yield": 2.14, "mortgage_rate": 2.38, "carry_spread": -0.24, "pr_z": 1.31, "spread_z": 0.25}, {"ym": "2018-04", "price_idx": 377.0, "rent_idx": 191.0, "price_norm97": 264.2, "rent_norm97": 149.9, "pr_ratio": 197.38, "gross_yield": 2.63, "net_yield": 2.05, "mortgage_rate": 2.38, "carry_spread": -0.33, "pr_z": 1.35, "spread_z": 0.21}, {"ym": "2018-05", "price_idx": 383.4, "rent_idx": 191.7, "price_norm97": 268.7, "rent_norm97": 150.5, "pr_ratio": 200.0, "gross_yield": 2.66, "net_yield": 2.07, "mortgage_rate": 2.38, "carry_spread": -0.31, "pr_z": 1.41, "spread_z": 0.22}, {"ym": "2018-06", "price_idx": 391.1, "rent_idx": 193.1, "price_norm97": 274.1, "rent_norm97": 151.6, "pr_ratio": 202.54, "gross_yield": 2.53, "net_yield": 1.97, "mortgage_rate": 2.38, "carry_spread": -0.41, "pr_z": 1.47, "spread_z": 0.17}, {"ym": "2018-07", "price_idx": 394.8, "rent_idx": 194.9, "price_norm97": 276.7, "rent_norm97": 153.0, "pr_ratio": 202.57, "gross_yield": 2.65, "net_yield": 2.07, "mortgage_rate": 2.38, "carry_spread": -0.31, "pr_z": 1.47, "spread_z": 0.22}, {"ym": "2018-08", "price_idx": 394.6, "rent_idx": 196.8, "price_norm97": 276.5, "rent_norm97": 154.5, "pr_ratio": 200.51, "gross_yield": 2.69, "net_yield": 2.1, "mortgage_rate": 2.38, "carry_spread": -0.28, "pr_z": 1.42, "spread_z": 0.23}, {"ym": "2018-09", "price_idx": 389.4, "rent_idx": 197.3, "price_norm97": 272.9, "rent_norm97": 154.9, "pr_ratio": 197.36, "gross_yield": 2.68, "net_yield": 2.09, "mortgage_rate": 2.38, "carry_spread": -0.29, "pr_z": 1.35, "spread_z": 0.23}, {"ym": "2018-10", "price_idx": 378.7, "rent_idx": 197.6, "price_norm97": 265.4, "rent_norm97": 155.1, "pr_ratio": 191.65, "gross_yield": 2.89, "net_yield": 2.26, "mortgage_rate": 2.38, "carry_spread": -0.12, "pr_z": 1.21, "spread_z": 0.31}, {"ym": "2018-11", "price_idx": 366.8, "rent_idx": 195.9, "price_norm97": 257.0, "rent_norm97": 153.8, "pr_ratio": 187.24, "gross_yield": 2.77, "net_yield": 2.16, "mortgage_rate": 2.38, "carry_spread": -0.22, "pr_z": 1.11, "spread_z": 0.26}, {"ym": "2018-12", "price_idx": 359.4, "rent_idx": 193.3, "price_norm97": 251.9, "rent_norm97": 151.7, "pr_ratio": 185.93, "gross_yield": 2.72, "net_yield": 2.12, "mortgage_rate": 2.38, "carry_spread": -0.26, "pr_z": 1.08, "spread_z": 0.24}, {"ym": "2019-01", "price_idx": 361.0, "rent_idx": 192.5, "price_norm97": 253.0, "rent_norm97": 151.1, "pr_ratio": 187.53, "gross_yield": 2.78, "net_yield": 2.17, "mortgage_rate": 2.5, "carry_spread": -0.33, "pr_z": 1.11, "spread_z": 0.21}, {"ym": "2019-02", "price_idx": 367.0, "rent_idx": 191.9, "price_norm97": 257.2, "rent_norm97": 150.6, "pr_ratio": 191.25, "gross_yield": 2.65, "net_yield": 2.06, "mortgage_rate": 2.5, "carry_spread": -0.44, "pr_z": 1.2, "spread_z": 0.16}, {"ym": "2019-03", "price_idx": 378.7, "rent_idx": 192.9, "price_norm97": 265.4, "rent_norm97": 151.4, "pr_ratio": 196.32, "gross_yield": 2.56, "net_yield": 2.0, "mortgage_rate": 2.5, "carry_spread": -0.5, "pr_z": 1.32, "spread_z": 0.13}, {"ym": "2019-04", "price_idx": 392.3, "rent_idx": 194.1, "price_norm97": 274.9, "rent_norm97": 152.4, "pr_ratio": 202.11, "gross_yield": 2.48, "net_yield": 1.93, "mortgage_rate": 2.5, "carry_spread": -0.57, "pr_z": 1.46, "spread_z": 0.09}, {"ym": "2019-05", "price_idx": 396.9, "rent_idx": 195.2, "price_norm97": 278.1, "rent_norm97": 153.2, "pr_ratio": 203.33, "gross_yield": 2.52, "net_yield": 1.97, "mortgage_rate": 2.5, "carry_spread": -0.53, "pr_z": 1.49, "spread_z": 0.11}, {"ym": "2019-06", "price_idx": 393.7, "rent_idx": 196.5, "price_norm97": 275.9, "rent_norm97": 154.2, "pr_ratio": 200.36, "gross_yield": 2.6, "net_yield": 2.03, "mortgage_rate": 2.5, "carry_spread": -0.47, "pr_z": 1.42, "spread_z": 0.14}, {"ym": "2019-07", "price_idx": 393.5, "rent_idx": 198.3, "price_norm97": 275.8, "rent_norm97": 155.7, "pr_ratio": 198.44, "gross_yield": 2.53, "net_yield": 1.97, "mortgage_rate": 2.5, "carry_spread": -0.53, "pr_z": 1.37, "spread_z": 0.11}, {"ym": "2019-08", "price_idx": 388.2, "rent_idx": 200.1, "price_norm97": 272.0, "rent_norm97": 157.1, "pr_ratio": 194.0, "gross_yield": 2.68, "net_yield": 2.09, "mortgage_rate": 2.5, "carry_spread": -0.41, "pr_z": 1.27, "spread_z": 0.17}, {"ym": "2019-09", "price_idx": 381.4, "rent_idx": 197.4, "price_norm97": 267.3, "rent_norm97": 154.9, "pr_ratio": 193.21, "gross_yield": 2.6, "net_yield": 2.03, "mortgage_rate": 2.5, "carry_spread": -0.47, "pr_z": 1.25, "spread_z": 0.14}, {"ym": "2019-10", "price_idx": 378.2, "rent_idx": 193.4, "price_norm97": 265.0, "rent_norm97": 151.8, "pr_ratio": 195.55, "gross_yield": 2.5, "net_yield": 1.95, "mortgage_rate": 2.5, "carry_spread": -0.55, "pr_z": 1.3, "spread_z": 0.1}, {"ym": "2019-11", "price_idx": 385.3, "rent_idx": 190.8, "price_norm97": 270.0, "rent_norm97": 149.8, "pr_ratio": 201.94, "gross_yield": 2.5, "net_yield": 1.95, "mortgage_rate": 2.5, "carry_spread": -0.55, "pr_z": 1.46, "spread_z": 0.1}, {"ym": "2019-12", "price_idx": 379.2, "rent_idx": 189.7, "price_norm97": 265.7, "rent_norm97": 148.9, "pr_ratio": 199.89, "gross_yield": 2.58, "net_yield": 2.02, "mortgage_rate": 2.5, "carry_spread": -0.48, "pr_z": 1.41, "spread_z": 0.14}, {"ym": "2020-01", "price_idx": 379.7, "rent_idx": 185.5, "price_norm97": 266.1, "rent_norm97": 145.6, "pr_ratio": 204.69, "gross_yield": 2.48, "net_yield": 1.93, "mortgage_rate": 1.65, "carry_spread": 0.28, "pr_z": 1.52, "spread_z": 0.51}, {"ym": "2020-02", "price_idx": 373.4, "rent_idx": 185.0, "price_norm97": 261.7, "rent_norm97": 145.2, "pr_ratio": 201.84, "gross_yield": 2.49, "net_yield": 1.94, "mortgage_rate": 1.65, "carry_spread": 0.29, "pr_z": 1.45, "spread_z": 0.51}, {"ym": "2020-03", "price_idx": 378.4, "rent_idx": 181.7, "price_norm97": 265.2, "rent_norm97": 142.6, "pr_ratio": 208.26, "gross_yield": 2.38, "net_yield": 1.86, "mortgage_rate": 1.65, "carry_spread": 0.21, "pr_z": 1.61, "spread_z": 0.47}, {"ym": "2020-04", "price_idx": 377.5, "rent_idx": 179.9, "price_norm97": 264.5, "rent_norm97": 141.2, "pr_ratio": 209.84, "gross_yield": 2.37, "net_yield": 1.85, "mortgage_rate": 1.65, "carry_spread": 0.2, "pr_z": 1.64, "spread_z": 0.47}, {"ym": "2020-05", "price_idx": 386.1, "rent_idx": 177.6, "price_norm97": 270.6, "rent_norm97": 139.4, "pr_ratio": 217.4, "gross_yield": 2.38, "net_yield": 1.85, "mortgage_rate": 1.65, "carry_spread": 0.2, "pr_z": 1.82, "spread_z": 0.47}, {"ym": "2020-06", "price_idx": 386.7, "rent_idx": 180.1, "price_norm97": 271.0, "rent_norm97": 141.4, "pr_ratio": 214.71, "gross_yield": 2.34, "net_yield": 1.82, "mortgage_rate": 1.65, "carry_spread": 0.17, "pr_z": 1.76, "spread_z": 0.45}, {"ym": "2020-07", "price_idx": 385.4, "rent_idx": 180.6, "price_norm97": 270.1, "rent_norm97": 141.8, "pr_ratio": 213.4, "gross_yield": 2.33, "net_yield": 1.82, "mortgage_rate": 1.65, "carry_spread": 0.17, "pr_z": 1.73, "spread_z": 0.45}, {"ym": "2020-08", "price_idx": 382.0, "rent_idx": 181.2, "price_norm97": 267.7, "rent_norm97": 142.2, "pr_ratio": 210.82, "gross_yield": 2.39, "net_yield": 1.86, "mortgage_rate": 1.65, "carry_spread": 0.21, "pr_z": 1.67, "spread_z": 0.47}, {"ym": "2020-09", "price_idx": 383.1, "rent_idx": 178.8, "price_norm97": 268.5, "rent_norm97": 140.3, "pr_ratio": 214.26, "gross_yield": 2.37, "net_yield": 1.85, "mortgage_rate": 1.65, "carry_spread": 0.2, "pr_z": 1.75, "spread_z": 0.47}, {"ym": "2020-10", "price_idx": 381.3, "rent_idx": 178.2, "price_norm97": 267.2, "rent_norm97": 139.9, "pr_ratio": 213.97, "gross_yield": 2.36, "net_yield": 1.84, "mortgage_rate": 1.65, "carry_spread": 0.19, "pr_z": 1.74, "spread_z": 0.46}, {"ym": "2020-11", "price_idx": 380.6, "rent_idx": 178.5, "price_norm97": 266.7, "rent_norm97": 140.1, "pr_ratio": 213.22, "gross_yield": 2.39, "net_yield": 1.87, "mortgage_rate": 1.65, "carry_spread": 0.22, "pr_z": 1.72, "spread_z": 0.48}, {"ym": "2020-12", "price_idx": 379.9, "rent_idx": 176.6, "price_norm97": 266.2, "rent_norm97": 138.6, "pr_ratio": 215.12, "gross_yield": 2.38, "net_yield": 1.86, "mortgage_rate": 1.65, "carry_spread": 0.21, "pr_z": 1.77, "spread_z": 0.47}, {"ym": "2021-01", "price_idx": 381.9, "rent_idx": 175.9, "price_norm97": 267.6, "rent_norm97": 138.1, "pr_ratio": 217.11, "gross_yield": 2.33, "net_yield": 1.81, "mortgage_rate": 1.5, "carry_spread": 0.31, "pr_z": 1.82, "spread_z": 0.52}, {"ym": "2021-02", "price_idx": 384.9, "rent_idx": 174.1, "price_norm97": 269.7, "rent_norm97": 136.7, "pr_ratio": 221.08, "gross_yield": 2.31, "net_yield": 1.8, "mortgage_rate": 1.5, "carry_spread": 0.3, "pr_z": 1.91, "spread_z": 0.52}, {"ym": "2021-03", "price_idx": 389.6, "rent_idx": 175.2, "price_norm97": 273.0, "rent_norm97": 137.5, "pr_ratio": 222.37, "gross_yield": 2.32, "net_yield": 1.81, "mortgage_rate": 1.5, "carry_spread": 0.31, "pr_z": 1.94, "spread_z": 0.52}, {"ym": "2021-04", "price_idx": 391.0, "rent_idx": 177.5, "price_norm97": 274.0, "rent_norm97": 139.3, "pr_ratio": 220.28, "gross_yield": 2.33, "net_yield": 1.82, "mortgage_rate": 1.5, "carry_spread": 0.32, "pr_z": 1.89, "spread_z": 0.53}, {"ym": "2021-05", "price_idx": 393.9, "rent_idx": 178.3, "price_norm97": 276.0, "rent_norm97": 140.0, "pr_ratio": 220.92, "gross_yield": 2.35, "net_yield": 1.83, "mortgage_rate": 1.5, "carry_spread": 0.33, "pr_z": 1.91, "spread_z": 0.53}, {"ym": "2021-06", "price_idx": 394.0, "rent_idx": 179.3, "price_norm97": 276.1, "rent_norm97": 140.7, "pr_ratio": 219.74, "gross_yield": 2.32, "net_yield": 1.81, "mortgage_rate": 1.5, "carry_spread": 0.31, "pr_z": 1.88, "spread_z": 0.52}, {"ym": "2021-07", "price_idx": 398.0, "rent_idx": 180.3, "price_norm97": 278.9, "rent_norm97": 141.5, "pr_ratio": 220.74, "gross_yield": 2.28, "net_yield": 1.78, "mortgage_rate": 1.5, "carry_spread": 0.28, "pr_z": 1.9, "spread_z": 0.51}, {"ym": "2021-08", "price_idx": 397.5, "rent_idx": 182.6, "price_norm97": 278.6, "rent_norm97": 143.3, "pr_ratio": 217.69, "gross_yield": 2.38, "net_yield": 1.85, "mortgage_rate": 1.5, "carry_spread": 0.35, "pr_z": 1.83, "spread_z": 0.54}, {"ym": "2021-09", "price_idx": 398.1, "rent_idx": 184.4, "price_norm97": 279.0, "rent_norm97": 144.7, "pr_ratio": 215.89, "gross_yield": 2.38, "net_yield": 1.86, "mortgage_rate": 1.5, "carry_spread": 0.36, "pr_z": 1.79, "spread_z": 0.54}, {"ym": "2021-10", "price_idx": 396.0, "rent_idx": 184.3, "price_norm97": 277.5, "rent_norm97": 144.7, "pr_ratio": 214.87, "gross_yield": 2.4, "net_yield": 1.87, "mortgage_rate": 1.5, "carry_spread": 0.37, "pr_z": 1.76, "spread_z": 0.55}, {"ym": "2021-11", "price_idx": 393.6, "rent_idx": 182.9, "price_norm97": 275.8, "rent_norm97": 143.6, "pr_ratio": 215.2, "gross_yield": 2.45, "net_yield": 1.91, "mortgage_rate": 1.5, "carry_spread": 0.41, "pr_z": 1.77, "spread_z": 0.57}, {"ym": "2021-12", "price_idx": 393.9, "rent_idx": 182.7, "price_norm97": 276.0, "rent_norm97": 143.4, "pr_ratio": 215.6, "gross_yield": 2.41, "net_yield": 1.88, "mortgage_rate": 1.5, "carry_spread": 0.38, "pr_z": 1.78, "spread_z": 0.55}, {"ym": "2022-01", "price_idx": 390.8, "rent_idx": 181.1, "price_norm97": 273.9, "rent_norm97": 142.2, "pr_ratio": 215.79, "gross_yield": 2.4, "net_yield": 1.88, "mortgage_rate": 2.75, "carry_spread": -0.87, "pr_z": 1.79, "spread_z": -0.05}, {"ym": "2022-02", "price_idx": 383.6, "rent_idx": 180.2, "price_norm97": 268.8, "rent_norm97": 141.4, "pr_ratio": 212.87, "gross_yield": 2.42, "net_yield": 1.89, "mortgage_rate": 2.75, "carry_spread": -0.86, "pr_z": 1.72, "spread_z": -0.05}, {"ym": "2022-03", "price_idx": 381.4, "rent_idx": 178.5, "price_norm97": 267.3, "rent_norm97": 140.1, "pr_ratio": 213.67, "gross_yield": 2.4, "net_yield": 1.87, "mortgage_rate": 2.75, "carry_spread": -0.88, "pr_z": 1.74, "spread_z": -0.06}, {"ym": "2022-04", "price_idx": 385.0, "rent_idx": 177.3, "price_norm97": 269.8, "rent_norm97": 139.2, "pr_ratio": 217.15, "gross_yield": 2.27, "net_yield": 1.77, "mortgage_rate": 2.75, "carry_spread": -0.98, "pr_z": 1.82, "spread_z": -0.11}, {"ym": "2022-05", "price_idx": 385.5, "rent_idx": 177.9, "price_norm97": 270.1, "rent_norm97": 139.6, "pr_ratio": 216.69, "gross_yield": 2.37, "net_yield": 1.85, "mortgage_rate": 2.75, "carry_spread": -0.9, "pr_z": 1.81, "spread_z": -0.07}, {"ym": "2022-06", "price_idx": 381.8, "rent_idx": 178.0, "price_norm97": 267.6, "rent_norm97": 139.7, "pr_ratio": 214.49, "gross_yield": 2.33, "net_yield": 1.82, "mortgage_rate": 2.75, "carry_spread": -0.93, "pr_z": 1.76, "spread_z": -0.08}, {"ym": "2022-07", "price_idx": 376.5, "rent_idx": 178.1, "price_norm97": 263.8, "rent_norm97": 139.8, "pr_ratio": 211.4, "gross_yield": 2.39, "net_yield": 1.87, "mortgage_rate": 2.75, "carry_spread": -0.88, "pr_z": 1.68, "spread_z": -0.06}, {"ym": "2022-08", "price_idx": 368.2, "rent_idx": 179.4, "price_norm97": 258.0, "rent_norm97": 140.8, "pr_ratio": 205.24, "gross_yield": 2.49, "net_yield": 1.94, "mortgage_rate": 2.75, "carry_spread": -0.81, "pr_z": 1.53, "spread_z": -0.02}, {"ym": "2022-09", "price_idx": 360.3, "rent_idx": 179.0, "price_norm97": 252.5, "rent_norm97": 140.5, "pr_ratio": 201.28, "gross_yield": 2.51, "net_yield": 1.96, "mortgage_rate": 2.75, "carry_spread": -0.79, "pr_z": 1.44, "spread_z": -0.01}, {"ym": "2022-10", "price_idx": 350.2, "rent_idx": 178.0, "price_norm97": 245.4, "rent_norm97": 139.7, "pr_ratio": 196.74, "gross_yield": 2.56, "net_yield": 1.99, "mortgage_rate": 2.75, "carry_spread": -0.76, "pr_z": 1.33, "spread_z": -0.0}, {"ym": "2022-11", "price_idx": 338.2, "rent_idx": 176.4, "price_norm97": 237.0, "rent_norm97": 138.5, "pr_ratio": 191.72, "gross_yield": 2.62, "net_yield": 2.04, "mortgage_rate": 2.75, "carry_spread": -0.71, "pr_z": 1.21, "spread_z": 0.02}, {"ym": "2022-12", "price_idx": 334.7, "rent_idx": 175.5, "price_norm97": 234.5, "rent_norm97": 137.8, "pr_ratio": 190.71, "gross_yield": 2.65, "net_yield": 2.07, "mortgage_rate": 2.75, "carry_spread": -0.68, "pr_z": 1.19, "spread_z": 0.04}, {"ym": "2023-01", "price_idx": 338.3, "rent_idx": 173.6, "price_norm97": 237.1, "rent_norm97": 136.3, "pr_ratio": 194.87, "gross_yield": 2.53, "net_yield": 1.97, "mortgage_rate": 3.88, "carry_spread": -1.91, "pr_z": 1.29, "spread_z": -0.56}, {"ym": "2023-02", "price_idx": 346.8, "rent_idx": 175.1, "price_norm97": 243.0, "rent_norm97": 137.4, "pr_ratio": 198.06, "gross_yield": 2.49, "net_yield": 1.94, "mortgage_rate": 3.88, "carry_spread": -1.94, "pr_z": 1.36, "spread_z": -0.57}, {"ym": "2023-03", "price_idx": 352.3, "rent_idx": 176.2, "price_norm97": 246.9, "rent_norm97": 138.3, "pr_ratio": 199.94, "gross_yield": 2.49, "net_yield": 1.94, "mortgage_rate": 3.88, "carry_spread": -1.94, "pr_z": 1.41, "spread_z": -0.57}, {"ym": "2023-04", "price_idx": 354.2, "rent_idx": 178.7, "price_norm97": 248.2, "rent_norm97": 140.3, "pr_ratio": 198.21, "gross_yield": 2.51, "net_yield": 1.96, "mortgage_rate": 3.88, "carry_spread": -1.92, "pr_z": 1.37, "spread_z": -0.56}, {"ym": "2023-05", "price_idx": 350.4, "rent_idx": 179.9, "price_norm97": 245.6, "rent_norm97": 141.2, "pr_ratio": 194.77, "gross_yield": 2.57, "net_yield": 2.0, "mortgage_rate": 3.88, "carry_spread": -1.88, "pr_z": 1.29, "spread_z": -0.55}, {"ym": "2023-06", "price_idx": 347.3, "rent_idx": 180.9, "price_norm97": 243.4, "rent_norm97": 142.0, "pr_ratio": 191.98, "gross_yield": 2.65, "net_yield": 2.07, "mortgage_rate": 3.88, "carry_spread": -1.81, "pr_z": 1.22, "spread_z": -0.51}, {"ym": "2023-07", "price_idx": 344.0, "rent_idx": 182.0, "price_norm97": 241.1, "rent_norm97": 142.9, "pr_ratio": 189.01, "gross_yield": 2.69, "net_yield": 2.09, "mortgage_rate": 3.88, "carry_spread": -1.79, "pr_z": 1.15, "spread_z": -0.5}, {"ym": "2023-08", "price_idx": 337.0, "rent_idx": 184.9, "price_norm97": 236.2, "rent_norm97": 145.1, "pr_ratio": 182.26, "gross_yield": 2.67, "net_yield": 2.08, "mortgage_rate": 3.88, "carry_spread": -1.8, "pr_z": 0.99, "spread_z": -0.51}, {"ym": "2023-09", "price_idx": 329.1, "rent_idx": 185.2, "price_norm97": 230.6, "rent_norm97": 145.4, "pr_ratio": 177.7, "gross_yield": 2.69, "net_yield": 2.1, "mortgage_rate": 3.88, "carry_spread": -1.78, "pr_z": 0.88, "spread_z": -0.5}, {"ym": "2023-10", "price_idx": 322.0, "rent_idx": 185.4, "price_norm97": 225.6, "rent_norm97": 145.5, "pr_ratio": 173.68, "gross_yield": 2.85, "net_yield": 2.23, "mortgage_rate": 3.88, "carry_spread": -1.65, "pr_z": 0.78, "spread_z": -0.43}, {"ym": "2023-11", "price_idx": 315.6, "rent_idx": 185.5, "price_norm97": 221.2, "rent_norm97": 145.6, "pr_ratio": 170.13, "gross_yield": 2.86, "net_yield": 2.23, "mortgage_rate": 3.88, "carry_spread": -1.65, "pr_z": 0.7, "spread_z": -0.43}, {"ym": "2023-12", "price_idx": 311.3, "rent_idx": 186.0, "price_norm97": 218.1, "rent_norm97": 146.0, "pr_ratio": 167.37, "gross_yield": 2.91, "net_yield": 2.27, "mortgage_rate": 3.88, "carry_spread": -1.61, "pr_z": 0.63, "spread_z": -0.41}, {"ym": "2024-01", "price_idx": 307.3, "rent_idx": 185.5, "price_norm97": 215.3, "rent_norm97": 145.6, "pr_ratio": 165.66, "gross_yield": 3.02, "net_yield": 2.36, "mortgage_rate": 3.88, "carry_spread": -1.52, "pr_z": 0.59, "spread_z": -0.37}, {"ym": "2024-02", "price_idx": 302.4, "rent_idx": 184.4, "price_norm97": 211.9, "rent_norm97": 144.7, "pr_ratio": 163.99, "gross_yield": 2.93, "net_yield": 2.28, "mortgage_rate": 3.88, "carry_spread": -1.6, "pr_z": 0.55, "spread_z": -0.41}, {"ym": "2024-03", "price_idx": 308.1, "rent_idx": 184.9, "price_norm97": 215.9, "rent_norm97": 145.1, "pr_ratio": 166.63, "gross_yield": 2.94, "net_yield": 2.29, "mortgage_rate": 3.88, "carry_spread": -1.59, "pr_z": 0.62, "spread_z": -0.4}, {"ym": "2024-04", "price_idx": 309.6, "rent_idx": 186.9, "price_norm97": 217.0, "rent_norm97": 146.7, "pr_ratio": 165.65, "gross_yield": 2.88, "net_yield": 2.25, "mortgage_rate": 3.88, "carry_spread": -1.63, "pr_z": 0.59, "spread_z": -0.42}, {"ym": "2024-05", "price_idx": 305.5, "rent_idx": 190.0, "price_norm97": 214.1, "rent_norm97": 149.1, "pr_ratio": 160.79, "gross_yield": 3.0, "net_yield": 2.34, "mortgage_rate": 3.88, "carry_spread": -1.54, "pr_z": 0.48, "spread_z": -0.38}, {"ym": "2024-06", "price_idx": 302.5, "rent_idx": 192.5, "price_norm97": 212.0, "rent_norm97": 151.1, "pr_ratio": 157.14, "gross_yield": 2.99, "net_yield": 2.33, "mortgage_rate": 3.88, "carry_spread": -1.55, "pr_z": 0.39, "spread_z": -0.38}, {"ym": "2024-07", "price_idx": 297.6, "rent_idx": 193.8, "price_norm97": 208.5, "rent_norm97": 152.1, "pr_ratio": 153.56, "gross_yield": 3.09, "net_yield": 2.41, "mortgage_rate": 3.88, "carry_spread": -1.47, "pr_z": 0.31, "spread_z": -0.35}, {"ym": "2024-08", "price_idx": 292.0, "rent_idx": 195.1, "price_norm97": 204.6, "rent_norm97": 153.1, "pr_ratio": 149.67, "gross_yield": 3.21, "net_yield": 2.5, "mortgage_rate": 3.88, "carry_spread": -1.38, "pr_z": 0.21, "spread_z": -0.3}, {"ym": "2024-09", "price_idx": 287.9, "rent_idx": 195.3, "price_norm97": 201.8, "rent_norm97": 153.3, "pr_ratio": 147.41, "gross_yield": 3.28, "net_yield": 2.56, "mortgage_rate": 3.88, "carry_spread": -1.32, "pr_z": 0.16, "spread_z": -0.27}, {"ym": "2024-10", "price_idx": 291.0, "rent_idx": 192.7, "price_norm97": 203.9, "rent_norm97": 151.3, "pr_ratio": 151.01, "gross_yield": 3.17, "net_yield": 2.48, "mortgage_rate": 3.88, "carry_spread": -1.4, "pr_z": 0.24, "spread_z": -0.31}, {"ym": "2024-11", "price_idx": 291.5, "rent_idx": 191.9, "price_norm97": 204.3, "rent_norm97": 150.6, "pr_ratio": 151.9, "gross_yield": 3.16, "net_yield": 2.47, "mortgage_rate": 3.88, "carry_spread": -1.41, "pr_z": 0.27, "spread_z": -0.32}, {"ym": "2024-12", "price_idx": 289.2, "rent_idx": 192.5, "price_norm97": 202.7, "rent_norm97": 151.1, "pr_ratio": 150.23, "gross_yield": 3.16, "net_yield": 2.47, "mortgage_rate": 3.88, "carry_spread": -1.41, "pr_z": 0.23, "spread_z": -0.32}, {"ym": "2025-01", "price_idx": 287.2, "rent_idx": 192.8, "price_norm97": 201.3, "rent_norm97": 151.3, "pr_ratio": 148.96, "gross_yield": 3.21, "net_yield": 2.51, "mortgage_rate": 3.5, "carry_spread": -0.99, "pr_z": 0.2, "spread_z": -0.11}, {"ym": "2025-02", "price_idx": 285.6, "rent_idx": 193.0, "price_norm97": 200.1, "rent_norm97": 151.5, "pr_ratio": 147.98, "gross_yield": 3.28, "net_yield": 2.56, "mortgage_rate": 3.5, "carry_spread": -0.94, "pr_z": 0.17, "spread_z": -0.09}, {"ym": "2025-03", "price_idx": 284.9, "rent_idx": 193.1, "price_norm97": 199.6, "rent_norm97": 151.6, "pr_ratio": 147.54, "gross_yield": 3.29, "net_yield": 2.57, "mortgage_rate": 3.5, "carry_spread": -0.93, "pr_z": 0.16, "spread_z": -0.08}, {"ym": "2025-04", "price_idx": 286.5, "rent_idx": 193.9, "price_norm97": 200.8, "rent_norm97": 152.2, "pr_ratio": 147.76, "gross_yield": 3.33, "net_yield": 2.59, "mortgage_rate": 3.5, "carry_spread": -0.91, "pr_z": 0.17, "spread_z": -0.07}, {"ym": "2025-05", "price_idx": 286.5, "rent_idx": 194.2, "price_norm97": 200.8, "rent_norm97": 152.4, "pr_ratio": 147.53, "gross_yield": 3.3, "net_yield": 2.57, "mortgage_rate": 3.5, "carry_spread": -0.93, "pr_z": 0.16, "spread_z": -0.08}, {"ym": "2025-06", "price_idx": 286.7, "rent_idx": 195.9, "price_norm97": 200.9, "rent_norm97": 153.8, "pr_ratio": 146.35, "gross_yield": 3.32, "net_yield": 2.59, "mortgage_rate": 3.5, "carry_spread": -0.91, "pr_z": 0.13, "spread_z": -0.07}, {"ym": "2025-07", "price_idx": 288.1, "rent_idx": 197.4, "price_norm97": 201.9, "rent_norm97": 154.9, "pr_ratio": 145.95, "gross_yield": 3.29, "net_yield": 2.57, "mortgage_rate": 3.5, "carry_spread": -0.93, "pr_z": 0.12, "spread_z": -0.08}, {"ym": "2025-08", "price_idx": 288.8, "rent_idx": 199.8, "price_norm97": 202.4, "rent_norm97": 156.8, "pr_ratio": 144.54, "gross_yield": 3.34, "net_yield": 2.6, "mortgage_rate": 3.5, "carry_spread": -0.9, "pr_z": 0.09, "spread_z": -0.07}, {"ym": "2025-09", "price_idx": 293.4, "rent_idx": 199.9, "price_norm97": 205.6, "rent_norm97": 156.9, "pr_ratio": 146.77, "gross_yield": 3.29, "net_yield": 2.56, "mortgage_rate": 3.5, "carry_spread": -0.94, "pr_z": 0.14, "spread_z": -0.09}, {"ym": "2025-10", "price_idx": 294.9, "rent_idx": 199.9, "price_norm97": 206.7, "rent_norm97": 156.9, "pr_ratio": 147.52, "gross_yield": 3.28, "net_yield": 2.56, "mortgage_rate": 3.5, "carry_spread": -0.94, "pr_z": 0.16, "spread_z": -0.09}, {"ym": "2025-11", "price_idx": 298.7, "rent_idx": 200.4, "price_norm97": 209.3, "rent_norm97": 157.3, "pr_ratio": 149.05, "gross_yield": 3.21, "net_yield": 2.5, "mortgage_rate": 3.5, "carry_spread": -1.0, "pr_z": 0.2, "spread_z": -0.12}, {"ym": "2025-12", "price_idx": 299.6, "rent_idx": 200.5, "price_norm97": 210.0, "rent_norm97": 157.4, "pr_ratio": 149.43, "gross_yield": 3.18, "net_yield": 2.48, "mortgage_rate": 3.5, "carry_spread": -1.02, "pr_z": 0.21, "spread_z": -0.13}, {"ym": "2026-01", "price_idx": 302.8, "rent_idx": 200.8, "price_norm97": 212.2, "rent_norm97": 157.6, "pr_ratio": 150.8, "gross_yield": 3.23, "net_yield": 2.52, "mortgage_rate": 3.375, "carry_spread": -0.86, "pr_z": 0.24, "spread_z": -0.05}, {"ym": "2026-02", "price_idx": 308.4, "rent_idx": 201.1, "price_norm97": 216.1, "rent_norm97": 157.8, "pr_ratio": 153.36, "gross_yield": 3.15, "net_yield": 2.46, "mortgage_rate": 3.375, "carry_spread": -0.92, "pr_z": 0.3, "spread_z": -0.08}, {"ym": "2026-03", "price_idx": 314.0, "rent_idx": 201.9, "price_norm97": 220.0, "rent_norm97": 158.5, "pr_ratio": 155.52, "gross_yield": 3.17, "net_yield": 2.47, "mortgage_rate": 3.375, "carry_spread": -0.9, "pr_z": 0.35, "spread_z": -0.07}, {"ym": "2026-04", "price_idx": 317.9, "rent_idx": 202.4, "price_norm97": 222.8, "rent_norm97": 158.9, "pr_ratio": 157.07, "gross_yield": 3.05, "net_yield": 2.38, "mortgage_rate": 3.375, "carry_spread": -0.99, "pr_z": 0.39, "spread_z": -0.11}, {"ym": "2026-05", "price_idx": 322.6, "rent_idx": 203.9, "price_norm97": 226.1, "rent_norm97": 160.0, "pr_ratio": 158.21, "gross_yield": 3.01, "net_yield": 2.34, "mortgage_rate": 3.375, "carry_spread": -1.03, "pr_z": 0.42, "spread_z": -0.13}, {"ym": "2026-06", "price_idx": 323.4, "rent_idx": 205.8, "price_norm97": 226.6, "rent_norm97": 161.5, "pr_ratio": 157.14, "gross_yield": 3.13, "net_yield": 2.44, "mortgage_rate": 3.375, "carry_spread": -0.93, "pr_z": 0.39, "spread_z": -0.08}, {"ym": "2026-07", "price_idx": 319.9, "rent_idx": 207.6, "price_norm97": 224.2, "rent_norm97": 163.0, "pr_ratio": 154.09, "gross_yield": 3.22, "net_yield": 2.51, "mortgage_rate": 3.375, "carry_spread": -0.87, "pr_z": 0.32, "spread_z": -0.05}, {"ym": "2026-08", "price_idx": 320.2, "rent_idx": 211.4, "price_norm97": 224.4, "rent_norm97": 165.9, "pr_ratio": 151.47, "gross_yield": 3.26, "net_yield": 2.54, "mortgage_rate": 3.375, "carry_spread": -0.83, "pr_z": 0.26, "spread_z": -0.03}, {"ym": "2026-09", "price_idx": 320.9, "rent_idx": 212.2, "price_norm97": 224.9, "rent_norm97": 166.6, "pr_ratio": 151.23, "gross_yield": 3.18, "net_yield": 2.48, "mortgage_rate": 3.375, "carry_spread": -0.89, "pr_z": 0.25, "spread_z": -0.06}, {"ym": "2026-10", "price_idx": 319.0, "rent_idx": 213.2, "price_norm97": 223.5, "rent_norm97": 167.3, "pr_ratio": 149.62, "gross_yield": 3.24, "net_yield": 2.53, "mortgage_rate": 3.375, "carry_spread": -0.85, "pr_z": 0.21, "spread_z": -0.04}]};
+    /*__RVD_DATA_END__*/
+
+    const PRESETS = [
+      { name: "奧運 柏景灣 (2房)", price: 880, area: 466, rent: 24500 },
+      { name: "紅磡 海濱南岸 (2房)", price: 820, area: 481, rent: 23500 },
+      { name: "堅尼地城 泓都 (2房)", price: 1020, area: 482, rent: 27500 },
+      { name: "西灣河 嘉亨灣 (2房)", price: 980, area: 493, rent: 25500 },
+      { name: "荔枝角 昇悅居 (2房)", price: 790, area: 491, rent: 21500 },
+      { name: "大圍 柏傲莊 (2房)", price: 1250, area: 483, rent: 28500 }
+    ];
+
+    let activePresetName = PRESETS[0].name;
+    let currentTab = "pr";
+    let chartInstance = null;
+
+    function initPresets() {
+      const box = document.getElementById("presetButtons");
+      box.innerHTML = PRESETS.map((p, idx) =>
+        `<button onclick="loadPreset(${idx})" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition">${p.name}</button>`
+      ).join("");
     }
-  };
-}
 
-let DATA = buildBaselineV5();
-let HK_SCOPE = "overall";
-
-function renderStamps(elId, rating, color) {
-  document.getElementById(elId).innerHTML = (rating || "估值合理").slice(0, 4).split("").map(c =>
-    `<div class="stamp-char" style="border-color:${color};color:${color};">${c}</div>`
-  ).join("");
-}
-
-function renderImpliedCards(elId, bands, mv, labels) {
-  const items = [
-    { lbl: labels[0], lvl: `${bands.p1.toFixed(0)} 點`, m: mv.to_p1, c: "#ffa940" },
-    { lbl: labels[1], lvl: `100 點`, m: mv.to_fair, c: "#ecf4ff" },
-    { lbl: labels[2], lvl: `${bands.m1.toFixed(0)} 點`, m: mv.to_m1, c: "#73d13d" },
-    { lbl: labels[3], lvl: `${bands.m2.toFixed(0)} 點`, m: mv.to_m2, c: "#13c2c2" }
-  ];
-  document.getElementById(elId).innerHTML = items.map(it => {
-    const sign = it.m > 0 ? "+" : "", mc = it.m >= 0 ? "#73d13d" : "#ff7875";
-    return `<div class="imp-card">
-      <div class="lbl">${it.lbl}</div>
-      <div class="target-lvl" style="color:${it.c};">目標：${it.lvl}</div>
-      <div class="move" style="color:${mc};">${sign}${it.m}%</div>
-    </div>`;
-  }).join("");
-}
-
-function plotFiveBandMain(divId, hist, bands, lineColor, seriesName, annotations) {
-  const dates = hist.map(r => r.date), lastDate = dates[dates.length - 1];
-  const bandDefs = [
-    { val: bands.p2, name: "+2σ 極端高估", c: "#ff4d4f" },
-    { val: bands.p1, name: "+1σ 偏高警戒", c: "#ffa940" },
-    { val: bands.tr, name: "0σ 公允中樞 (100)", c: "#b7cae0" },
-    { val: bands.m1, name: "-1σ 價值買區", c: "#73d13d" },
-    { val: bands.m2, name: "-2σ 世紀大底", c: "#13c2c2" }
-  ];
-  const traces = bandDefs.map(b => ({
-    x: [dates[0], lastDate], y: [b.val, b.val], mode: "lines", name: b.name,
-    line: { color: b.c, width: b.val === 100 ? 1.8 : 1.3, dash: b.val === 100 ? "dashdot" : "dash" },
-    hoverinfo: "skip"
-  }));
-  traces.push({
-    x: dates, y: hist.map(r => r.index), mode: hist.length > 60 ? "lines" : "lines+markers", name: seriesName,
-    marker: { size: 4, color: lineColor }, line: { color: lineColor, width: hist.length > 60 ? 2.2 : 2.7 },
-    hovertemplate: "%{x}<br>真實估值: <b>%{y:.1f} 點</b><extra></extra>"
-  });
-  const rightAnnots = bandDefs.map(b => ({
-    x: lastDate, y: b.val, xanchor: "left", xshift: 5,
-    text: `<b>${Math.round(b.val)}</b>`, showarrow: false, font: { color: b.c, size: 10.5 }
-  }));
-  const callouts = (annotations || []).map(a => {
-    const found = hist.find(r => r.date.startsWith(a.date));
-    return found ? {
-      x: found.date, y: found.index, text: a.label,
-      showarrow: true, arrowhead: 2, arrowwidth: 1.1, arrowcolor: lineColor,
-      ax: 0, ay: a.ay || -24,
-      bgcolor: "rgba(9,24,43,0.92)", bordercolor: lineColor, borderwidth: 1, borderpad: 2,
-      font: { color: "#ecf4ff", size: 9.5 }
-    } : null;
-  }).filter(Boolean);
-
-  Plotly.newPlot(divId, traces, {
-    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 44, r: 42, t: 10, b: 32 },
-    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10.5 } },
-    yaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10.5 } },
-    legend: { orientation: "h", y: -0.18, font: { color: "#92aecb", size: 10 } },
-    annotations: [...rightAnnots, ...callouts],
-    hovermode: "x unified"
-  }, { responsive: true, displayModeBar: false });
-}
-
-function renderHkColumn() {
-  const obj = HK_SCOPE === "overall" ? DATA.hk_property.overall : DATA.hk_property.regions[HK_SCOPE];
-  const s = obj.summary, hist = obj.history;
-  ["overall", "hk_island", "kowloon", "new_territories"].forEach(k => {
-    document.getElementById(`hkpill-${k}`).classList.toggle("active", k === HK_SCOPE);
-  });
-  document.getElementById("hkBannerTitle").textContent = `香港樓市｜${obj.name}真實估值`;
-  const carryTxt = s.net_carry_pct >= 0 ? `+${s.net_carry_pct}% (供平過租)` : `${s.net_carry_pct}% (供貴過租)`;
-  const rvdExtra = s.price_idx ? ` ｜ RVD售價/租金指數 ${s.price_idx}/${s.rent_idx} (租售比 ${s.pr_z>=0?'+':''}${s.pr_z}σ)` : "";
-  const yieldTxt = s.net_yield_pct ? ` ｜ 淨回報 ${s.net_yield_pct}% (按息 ${s.mort_pct}%)` : "";
-  document.getElementById("hkDescLine").textContent =
-    `B類呎價 HK$${s.sqft_hkd.toLocaleString()} ｜ DSR ${s.dsr_pct}% ｜ 樓價入息比 ${s.pti_x}倍${yieldTxt} ｜ 淨息差 ${carryTxt}${rvdExtra}`;
-  const zEl = document.getElementById("hkZHeadline");
-  zEl.textContent = s.z_score >= 0 ? `高於去QE公允中樞 +${s.z_score.toFixed(2)}σ` : `低於去QE公允中樞 ${s.z_score.toFixed(2)}σ`;
-  zEl.style.color = s.badge_color;
-  document.getElementById("hkAsOf").textContent = `截至 ${s.as_of}`;
-  document.getElementById("hkBigScore").textContent = `${s.index_pts.toFixed(1)} 點`;
-  renderStamps("hkStamps", s.rating, s.badge_color);
-  renderImpliedCards("hkImpliedGrid", obj.bands, s.implied_moves, [
-    "往 +1σ 警戒線", "回歸 0σ 公允中樞", "往 -1σ 抵買區", "往 -2σ 沙士大底"
-  ]);
-  document.getElementById("hkMainChartTitle").textContent = `${obj.name}真實估值走勢與標準差通道 (1997–2026)`;
-  plotFiveBandMain("hkMainChart", hist, obj.bands, "#ff9c40", `${obj.name}真實估值`, obj.annotations);
-
-  const dates = hist.map(r => r.date);
-  Plotly.newPlot("hkSubChart", [
-    {
-      x: dates, y: hist.map(r => r.net_carry_pct), type: "bar", name: "淨收租息差 Carry (%)",
-      marker: { color: hist.map(r => r.net_carry_pct >= 0 ? "rgba(115,209,61,0.78)" : "rgba(255,77,79,0.75)") },
-      yaxis: "y2"
-    },
-    {
-      x: dates, y: hist.map(r => r.dsr_pct), mode: "lines", name: "月供佔入息 DSR (%)",
-      line: { color: "#ffd666", width: 2.3 }, yaxis: "y1"
+    function loadPreset(idx) {
+      const p = PRESETS[idx];
+      activePresetName = p.name;
+      document.getElementById("inPrice").value = p.price;
+      document.getElementById("inArea").value = p.area;
+      document.getElementById("inRent").value = p.rent;
+      recalcSniper();
     }
-  ], {
-    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 44, r: 42, t: 8, b: 30 },
-    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
-    yaxis: { ticksuffix: "%", gridcolor: "#162a44", tickfont: { color: "#ffd666", size: 10 } },
-    yaxis2: { overlaying: "y", side: "right", ticksuffix: "%", showgrid: false, zeroline: true, zerolinecolor: "#6b85a3", tickfont: { color: "#cfe4ff", size: 10 } },
-    shapes: [
-      { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 60, y1: 60, line: { color: "rgba(255,77,79,0.45)", width: 1, dash: "dash" } },
-      { type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 38, y1: 38, line: { color: "rgba(115,209,61,0.4)", width: 1, dash: "dot" } }
-    ],
-    legend: { orientation: "h", y: -0.26, font: { color: "#92aecb", size: 10 } },
-    hovermode: "x unified"
-  }, { responsive: true, displayModeBar: false });
 
-  const regOrder = [["hk_island", "#40a9ff"], ["kowloon", "#ff9c6e"], ["new_territories", "#5cdbd3"]];
-  const regs = DATA.hk_property.regions;
-  document.getElementById("hkRegionCards").innerHTML = regOrder.map(([k, col]) => {
-    const r = regs[k], rs = r.summary;
-    const zs = rs.z_score >= 0 ? `+${rs.z_score.toFixed(2)}σ` : `${rs.z_score.toFixed(2)}σ`;
-    const fs = rs.implied_moves.to_fair > 0 ? `+${rs.implied_moves.to_fair}%` : `${rs.implied_moves.to_fair}%`;
-    const railSub = rs.core_railway_sqft ? `核心鐵路盤參考 HK$${rs.core_railway_sqft.toLocaleString()}` : "";
-    const nySub = rs.net_yield_b ? ` ｜ B類淨回報 ${rs.net_yield_b}%` : "";
-    return `<div class="reg-card">
-      <div class="reg-head">
-        <span class="reg-name" style="color:${col};">${r.name}</span>
-        <span class="reg-tag" style="color:${rs.badge_color};">${rs.rating} ${zs}</span>
-      </div>
-      ${railSub ? `<div style="font-size:10.5px;color:#82c6ff;">${railSub}${nySub}</div>` : ""}
-      <div class="reg-stats">
-        <div><div class="k">RVD官方B類呎價</div><div class="v">HK$${rs.sqft_hkd.toLocaleString()}</div></div>
-        <div><div class="k">真實估值指數</div><div class="v">${rs.index_pts.toFixed(1)} 點</div></div>
-        <div><div class="k">484呎月供DSR</div><div class="v" style="color:${rs.dsr_pct>=55?'#ffa940':'#ecf4ff'};">${rs.dsr_pct}%</div></div>
-        <div><div class="k">回公允值變幅</div><div class="v" style="color:${rs.implied_moves.to_fair>=0?'#73d13d':'#ff7875'};">${fs}</div></div>
-      </div>
-      <div id="hkmini-${k}" class="mini-plot"></div>
-      <button class="mini-btn" onclick="selectHkScope('${k}')">🔍 推上左方主圖</button>
-    </div>`;
-  }).join("");
+    function onMortgageSlider() {
+      const r = parseFloat(document.getElementById("inMortRate").value);
+      document.getElementById("lblMortRate").textContent = r.toFixed(3) + "%";
+      updateTopKpis(r);
+      recalcSniper();
+    }
 
-  regOrder.forEach(([k, col]) => {
-    const r = regs[k], dts = r.history.map(d => d.date);
-    Plotly.newPlot(`hkmini-${k}`, [
-      { x: [dts[0], dts[dts.length-1]], y: [r.bands.p1, r.bands.p1], mode: "lines", line: { color: "#ffa940", width: 1, dash: "dot" }, hoverinfo: "skip" },
-      { x: [dts[0], dts[dts.length-1]], y: [100, 100], mode: "lines", line: { color: "#8ba6c4", width: 1.1, dash: "dash" }, hoverinfo: "skip" },
-      { x: [dts[0], dts[dts.length-1]], y: [r.bands.m1, r.bands.m1], mode: "lines", line: { color: "#73d13d", width: 1, dash: "dot" }, hoverinfo: "skip" },
-      { x: dts, y: r.history.map(d => d.index), mode: "lines", line: { color: col, width: 2.1 }, name: r.name }
-    ], {
-      paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-      margin: { l: 30, r: 8, t: 6, b: 20 }, showlegend: false,
-      xaxis: { gridcolor: "#15283e", tickfont: { color: "#7c98b6", size: 9 } },
-      yaxis: { gridcolor: "#15283e", tickfont: { color: "#7c98b6", size: 9 } }
-    }, { responsive: true, displayModeBar: false });
-  });
+    function updateTopKpis(simMortRate) {
+      const d = window.RVD_DATA;
+      const latest = d.series[d.series.length - 1];
+      const mort = simMortRate !== undefined ? simMortRate : d.config.current_mortgage_rate;
+      const simSpread = latest.net_yield - mort;
 
-  Plotly.newPlot("hkCompareChart", regOrder.map(([k, col]) => ({
-    x: regs[k].history.map(d => d.date), y: regs[k].history.map(d => d.z_score),
-    mode: "lines", name: regs[k].name, line: { color: col, width: 2.1 }
-  })), {
-    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 44, r: 22, t: 8, b: 28 },
-    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
-    yaxis: { gridcolor: "#162a44", zeroline: true, zerolinecolor: "#5e7997", tickfont: { color: "#8ba6c4", size: 10 } },
-    legend: { orientation: "h", y: -0.25, font: { color: "#ecf4ff", size: 11 } },
-    hovermode: "x unified"
-  }, { responsive: true, displayModeBar: false });
-}
+      document.getElementById("dataYmBadge").textContent = `最新差估署月份：${d.latest_ym}（共 ${d.series.length} 個月）｜更新：${d.updated_at}`;
+      document.getElementById("kpiPrZ").textContent = (latest.pr_z >= 0 ? "+" : "") + latest.pr_z.toFixed(2) + " SD";
+      document.getElementById("kpiPrDesc").textContent = `當前租售比 ${latest.pr_ratio}（30年均值 ${d.stats.pr_mean}）`;
 
-function renderUsColumn() {
-  const us = DATA.us_market, s = us.summary, hist = us.history;
-  document.getElementById("usKpiStrip").innerHTML = [
-    `席勒 CAPE：<b>${s.cape} 倍</b>`,
-    `盈利收益率：<b>${s.ey_pct}%</b>`,
-    `10Y 美債息：<b>${s.us10y_pct}%</b>`,
-    `ERP 溢價：<b style="color:${s.erp_pct>=0?'#73d13d':'#ff7875'};">${s.erp_pct>=0?'+':''}${s.erp_pct}%</b>`
-  ].map(t => `<span class="us-chip">${t}</span>`).join("");
+      const spEl = document.getElementById("kpiSpread");
+      spEl.textContent = (simSpread >= 0 ? "+" : "") + simSpread.toFixed(2) + "%";
+      spEl.className = "text-2xl font-extrabold mt-1 " + (simSpread >= 0.8 ? "text-emerald-600" : simSpread >= 0 ? "text-amber-600" : "text-rose-600");
+      document.getElementById("kpiSpreadDesc").textContent = `淨回報 ${latest.net_yield.toFixed(2)}% − 按息 ${mort.toFixed(2)}%`;
 
-  const erpNote = s.erp_pct >= 0 ? `正息差 +${s.erp_pct}%` : `息差倒掛 ${s.erp_pct}% (無風險美債高過盈利收益率)`;
-  document.getElementById("usDescLine").textContent =
-    `席勒 CAPE ${s.cape}倍 (盈利收益率 ${s.ey_pct}%) vs 10年期美債 ${s.us10y_pct}% ｜ ${erpNote}`;
-  const zEl = document.getElementById("usZHeadline");
-  zEl.textContent = s.z_score >= 0 ? `高於公允價值中樞 +${s.z_score.toFixed(2)}σ` : `低於公允價值中樞 ${s.z_score.toFixed(2)}σ`;
-  zEl.style.color = s.badge_color;
-  document.getElementById("usAsOf").textContent = `截至 ${s.as_of}`;
-  document.getElementById("usBigScore").textContent = `${s.index_pts.toFixed(1)} 點`;
-  renderStamps("usStamps", s.rating, s.badge_color);
-  renderImpliedCards("usImpliedGrid", us.bands, s.implied_moves, [
-    "往 +1σ 警戒線", "回歸 0σ 公允中樞", "往 -1σ 長線買區", "往 -2σ 世紀大底"
-  ]);
+      document.getElementById("kpiIdx").textContent = `${latest.price_idx} / ${latest.rent_idx}`;
 
-  plotFiveBandMain("usMainChart", hist, us.bands, "#38b6ff", "美股真實估值", us.annotations);
+      const targetNetYield = mort + 1.0;
+      const priceDropNeeded = Math.max(0, (1 - latest.net_yield / targetNetYield) * 100);
+      document.getElementById("kpiGap").textContent = priceDropNeeded > 0 ? `需折讓 -${priceDropNeeded.toFixed(1)}%` : "已達標";
+      document.getElementById("kpiGapDesc").textContent = `目標淨回報 ${targetNetYield.toFixed(2)}%（表面約 ${(targetNetYield / d.config.net_rent_factor).toFixed(2)}%）`;
 
-  const dates = hist.map(r => r.date);
-  Plotly.newPlot("usSubChart", [
-    {
-      x: dates, y: hist.map(r => r.erp_pct), type: "bar", name: "ERP 風險溢價 (%)",
-      marker: { color: hist.map(r => r.erp_pct >= 0 ? "rgba(115,209,61,0.72)" : "rgba(255,77,79,0.75)") }
-    },
-    { x: dates, y: hist.map(r => r.ey_pct), mode: "lines", name: "CAPE 盈利收益率 (%)", line: { color: "#38b6ff", width: 2.2 } },
-    { x: dates, y: hist.map(r => r.us10y_pct), mode: "lines", name: "10年期美債息 (%)", line: { color: "#ffd666", width: 2.0, dash: "dot" } }
-  ], {
-    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 44, r: 42, t: 8, b: 30 },
-    xaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
-    yaxis: { ticksuffix: "%", gridcolor: "#162a44", zeroline: true, zerolinecolor: "#6b85a3", tickfont: { color: "#8ba6c4", size: 10 } },
-    legend: { orientation: "h", y: -0.26, font: { color: "#92aecb", size: 10 } },
-    hovermode: "x unified"
-  }, { responsive: true, displayModeBar: false });
+      const badge = document.getElementById("regimeBadge");
+      const dot = document.getElementById("regimeDot");
+      const title = document.getElementById("regimeTitle");
+      const sub = document.getElementById("regimeSub");
 
-  const keyDates = [
-    ["1968-09", "1968/09 滯脹前牛頂"],
-    ["1982-07", "1982/07 沃爾克世紀底"],
-    ["2000-03", "2000/03 科網泡沫大頂"],
-    ["2009-02", "2009/02 金融海嘯大底"],
-    ["2021-11", "2021/11 零息QE大頂"],
-    ["2026-05", "2026/05 高息估值頂"]
-  ];
-  const rowsHtml = keyDates.map(([prefix, title]) => {
-    const found = hist.find(r => r.date.startsWith(prefix));
-    if (!found) return "";
-    const ec = found.erp_pct >= 0 ? "#73d13d" : "#ff7875";
-    return `<tr>
-      <td><b>${title}</b></td>
-      <td>${found.cape}x</td>
-      <td>${found.us10y_pct}%</td>
-      <td style="color:${ec};font-weight:700;">${found.erp_pct>=0?'+':''}${found.erp_pct}%</td>
-      <td><b>${found.index} 點</b> (${found.z_score>=0?'+':''}${found.z_score}σ)</td>
-    </tr>`;
-  }).join("");
-  const curEc = s.erp_pct >= 0 ? "#73d13d" : "#ff7875";
-  document.getElementById("usHistoryTable").innerHTML = `
-    <thead>
-      <tr><th>歷史週期節點</th><th>CAPE</th><th>10Y美債</th><th>ERP息差</th><th>真實估值 (Z)</th></tr>
-    </thead>
-    <tbody>
-      ${rowsHtml}
-      <tr style="background:rgba(24,128,216,0.2);">
-        <td><b>最新 (${s.as_of})</b></td>
-        <td><b>${s.cape}x</b></td>
-        <td><b>${s.us10y_pct}%</b></td>
-        <td style="color:${curEc};font-weight:800;">${s.erp_pct>=0?'+':''}${s.erp_pct}%</td>
-        <td><b>${s.index_pts} 點 (${s.z_score>=0?'+':''}${s.z_score}σ)</b></td>
-      </tr>
-    </tbody>`;
-
-  // 計算當前 10Y 美債息率下，令真實估值指數 = 100.0 點 (0σ) 的動態合理 CAPE：
-  // 0.55*(CAPE/20) + 0.45*(reqEy / (100/CAPE)) = 1.0 => CAPE * (0.55/20 + 0.45*reqEy/100) = 1.0
-  const reqEyNow = Math.min(Math.max(s.us10y_pct, 2.5), 7.5) + 1.8;
-  const fairCapeNow = (1.0 / (0.55 / 20.0 + (0.45 * reqEyNow) / 100.0)).toFixed(1);
-  document.getElementById("usFairCapeNote").innerHTML =
-    `<span>💡 在當前 10Y 美債 <b>${s.us10y_pct}%</b> 地心吸力下，<b>0σ 公允合理 CAPE</b> 為 <b style="color:#73d13d;">${fairCapeNow} 倍</b></span>` +
-    `<span>現值 <b>${s.cape} 倍</b>（溢價 <b style="color:#ff7875;">+${((s.cape / fairCapeNow - 1) * 100).toFixed(0)}%</b>）</span>`;
-
-  const yieldScenarios = [3.0, 3.5, 4.0, 4.5, 5.0, 5.25];
-  const simScores = yieldScenarios.map(y => {
-    const reqEy = Math.min(Math.max(y, 2.5), 7.5) + 1.8;
-    return +((0.55 * (s.cape / 20.0) + 0.45 * (reqEy / s.ey_pct)) * 100.0).toFixed(1);
-  });
-  Plotly.newPlot("usSensitivityChart", [{
-    x: yieldScenarios.map(y => `美債 ${y.toFixed(2)}%`),
-    y: simScores, type: "bar",
-    text: simScores.map(v => `${v}點`), textposition: "auto",
-    marker: { color: yieldScenarios.map(y => Math.abs(y - s.us10y_pct) < 0.2 ? "#38b6ff" : (y > s.us10y_pct ? "#ff6b4a" : "#4e7ba8")) }
-  }], {
-    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 44, r: 22, t: 10, b: 28 },
-    xaxis: { tickfont: { color: "#cfe4ff", size: 10 } },
-    yaxis: { gridcolor: "#162a44", tickfont: { color: "#8ba6c4", size: 10 } },
-    shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: 100, y1: 100, line: { color: "#73d13d", width: 1.3, dash: "dash" } }]
-  }, { responsive: true, displayModeBar: false });
-}
-
-function selectHkScope(scope) {
-  HK_SCOPE = scope;
-  renderHkColumn();
-}
-
-function setLayoutMode(mode) {
-  const ws = document.getElementById("workspace");
-  ws.className = "split-workspace";
-  if (mode === "hk") ws.classList.add("mode-hk");
-  else if (mode === "us") ws.classList.add("mode-us");
-  ["split", "hk", "us"].forEach(k => {
-    document.getElementById(`vbtn-${k}`).classList.toggle("active", k === mode);
-  });
-  setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
-}
-
-async function init() {
-  renderHkColumn();
-  renderUsColumn();
-  try {
-    const resp = await fetch("./data.json", { cache: "no-store" });
-    if (resp.ok) {
-      const remote = await resp.json();
-      if (remote && remote.hk_property && remote.us_market) {
-        DATA = remote;
-        document.getElementById("syncBadge").textContent = `雲端自動更新：${remote.updated_at || "最新官方數據"}`;
-        renderHkColumn();
-        renderUsColumn();
+      if (simSpread >= 1.0 && latest.pr_z <= -0.8) {
+        badge.className = "px-4 py-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm font-bold flex items-center gap-2.5 shrink-0";
+        dot.className = "w-3.5 h-3.5 rounded-full bg-emerald-500 animate-pulse";
+        title.textContent = "綠燈：正利差高勝率狙擊區";
+        sub.textContent = "淨回報大幅跑贏按息，具備抗通縮安全墊";
+      } else if (simSpread >= 0 || latest.pr_z <= -0.5) {
+        badge.className = "px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-sm font-bold flex items-center gap-2.5 shrink-0";
+        dot.className = "w-3.5 h-3.5 rounded-full bg-amber-500";
+        title.textContent = "黃燈：剛需擇優還價區";
+        sub.textContent = "利差接近打和，只宜向急讓盤大幅還價吸納";
+      } else {
+        badge.className = "px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 text-sm font-bold flex items-center gap-2.5 shrink-0";
+        dot.className = "w-3.5 h-3.5 rounded-full bg-rose-500";
+        title.textContent = "紅燈：負利差耐心觀望區";
+        sub.textContent = "去老化估值僅處30年均值且負利差，宜留現金等折讓";
       }
     }
-  } catch (err) {}
-}
 
-window.addEventListener("DOMContentLoaded", init);
-</script>
+    function renderDistrictCards() {
+      const dists = window.RVD_DATA.districts;
+      const box = document.getElementById("districtCards");
+      box.innerHTML = Object.keys(dists).map(k => {
+        const item = dists[k];
+        return `
+          <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2.5">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+              <span class="font-bold text-slate-900">${item.name}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">C類淨回報 ~${item.net_yield_c}%</span>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between items-center text-slate-500">
+                <span>B類二手均價 <span class="text-[10px] text-rose-600">(含高齡舊樓)</span></span>
+                <span class="font-mono font-semibold">$${Math.round(item.class_b_sqft).toLocaleString()}/呎</span>
+              </div>
+              <div class="flex justify-between items-center text-slate-700">
+                <span>C類中產均價 <span class="text-[10px] text-slate-400">(753-1075呎)</span></span>
+                <span class="font-mono font-bold">$${Math.round(item.class_c_sqft).toLocaleString()}/呎</span>
+              </div>
+              <div class="flex justify-between items-center text-blue-900 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100">
+                <span class="font-semibold">鐵路核心半新盤基準</span>
+                <span class="font-mono font-extrabold">$${Math.round(item.core_railway_sqft).toLocaleString()}/呎</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchChart(tab) {
+      currentTab = tab;
+      ["pr", "spread", "scissors"].forEach(t => {
+        const btn = document.getElementById("tab-" + t);
+        btn.className = t === tab
+          ? "px-3 py-1.5 rounded-md bg-white shadow-sm text-slate-900"
+          : "px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900";
+      });
+      renderMacroChart();
+    }
+
+    function renderMacroChart() {
+      const d = window.RVD_DATA;
+      const latest = d.series[d.series.length - 1];
+      const labels = d.series.map(x => x.ym);
+      const dense = labels.length > 60;
+      const ptR = dense ? 0 : 3;
+      const ctx = document.getElementById("macroChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      let datasets = [];
+      let caption = "";
+
+      if (currentTab === "pr") {
+        datasets = [
+          { label: "質素調整租售比 (售價指數÷租金指數×100)", data: d.series.map(x => x.pr_ratio), borderColor: "#0f172a", backgroundColor: "rgba(15,23,42,0.06)", fill: true, tension: 0.2, borderWidth: 2, pointRadius: ptR, pointHoverRadius: 4 },
+          { label: `30年均值 (${d.stats.pr_mean})`, data: labels.map(() => d.stats.pr_mean), borderColor: "#64748b", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 },
+          { label: `-1.0 SD 觀察線 (${d.stats.pr_minus_1sd})`, data: labels.map(() => d.stats.pr_minus_1sd), borderColor: "#f59e0b", borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0 },
+          { label: `-1.5 SD 恐慌錯殺線 (${d.stats.pr_minus_1_5sd})`, data: labels.map(() => d.stats.pr_minus_1_5sd), borderColor: "#10b981", borderDash: [3, 3], borderWidth: 2, pointRadius: 0 }
+        ];
+        caption = `解讀：剔除樓齡老化後，截至 ${d.latest_ym} 因租金創歷史新高，真實租售比由 2021 年泡沫高位回落至 30 年均值附近 (${latest.pr_ratio}，${latest.pr_z >= 0 ? "+" : ""}${latest.pr_z.toFixed(2)} SD)，距離低於 -1.0 SD (${d.stats.pr_minus_1sd}) 嘅真正平貨區仍有一段距離。`;
+      } else if (currentTab === "spread") {
+        datasets = [
+          { label: "真實淨利差 (淨租金回報 − 實際按揭利率 %)", data: d.series.map(x => x.carry_spread), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.08)", fill: true, tension: 0.2, borderWidth: 2, pointRadius: ptR, pointHoverRadius: 4 },
+          { label: "零利差打和線 (0.0%)", data: labels.map(() => 0), borderColor: "#94a3b8", borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+          { label: "+1.0% 高勝率正利差買入線", data: labels.map(() => 1.0), borderColor: "#10b981", borderDash: [3, 3], borderWidth: 2, pointRadius: 0 }
+        ];
+        caption = `解讀：歷史上 2003 年沙士與 2009 年金融海嘯均出現超過 +1% 正利差黃金買點；截至 ${d.latest_ym} 仍處於 ${latest.carry_spread >= 0 ? "+" : ""}${latest.carry_spread.toFixed(2)}% 利差（淨回報 ${latest.net_yield.toFixed(2)}% vs 按息 ${latest.mortgage_rate.toFixed(3)}%），需待息口顯著回落或個別業主劈價先能轉正。`;
+      } else {
+        datasets = [
+          { label: "差估署售價指數 (1997-01=100)", data: d.series.map(x => x.price_norm97), borderColor: "#e11d48", tension: 0.2, borderWidth: 2, pointRadius: ptR, pointHoverRadius: 4 },
+          { label: "差估署租金指數 (1997-01=100)", data: d.series.map(x => x.rent_norm97), borderColor: "#0284c7", tension: 0.2, borderWidth: 2, pointRadius: ptR, pointHoverRadius: 4 }
+        ];
+        caption = "解讀：直觀呈現「價跌租升」雙軌制——專才與學生租務剛需令租金指數破頂，為核心鐵路屋苑提供現金流底線。";
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { ticks: { maxTicksLimit: 9, font: { size: 11 } } }, y: { ticks: { font: { size: 11 } } } }
+        }
+      });
+      document.getElementById("chartCaption").textContent = caption;
+    }
+
+    function recalcSniper() {
+      const priceWan = parseFloat(document.getElementById("inPrice").value) || 0;
+      const area = parseFloat(document.getElementById("inArea").value) || 1;
+      const monthlyRent = parseFloat(document.getElementById("inRent").value) || 0;
+      const costPct = (parseFloat(document.getElementById("inCostPct").value) || 22) / 100;
+      const mortRate = parseFloat(document.getElementById("inMortRate").value) || 3.375;
+
+      const priceHkd = priceWan * 10000;
+      const sqftPrice = priceHkd / area;
+      const annualGrossRent = monthlyRent * 12;
+      const annualNetRent = annualGrossRent * (1 - costPct);
+
+      const grossYield = priceHkd > 0 ? (annualGrossRent / priceHkd) * 100 : 0;
+      const netYield = priceHkd > 0 ? (annualNetRent / priceHkd) * 100 : 0;
+      const unitSpread = netYield - mortRate;
+
+      document.getElementById("unitNameLabel").textContent = `放盤診斷（${activePresetName}）`;
+      document.getElementById("unitSqftLabel").textContent = `實用 $${Math.round(sqftPrice).toLocaleString()} / 呎`;
+      document.getElementById("outGrossYield").textContent = grossYield.toFixed(2) + "%";
+      document.getElementById("outNetYield").textContent = netYield.toFixed(2) + "%";
+
+      const spEl = document.getElementById("outUnitSpread");
+      spEl.textContent = (unitSpread >= 0 ? "+" : "") + unitSpread.toFixed(2) + "%";
+      spEl.className = "text-lg font-bold " + (unitSpread >= 1.0 ? "text-emerald-400" : unitSpread >= 0 ? "text-amber-300" : "text-rose-400");
+
+      const verdictEl = document.getElementById("outVerdict");
+      if (unitSpread >= 1.0) {
+        verdictEl.textContent = "性價比極高：現價已具備 +1% 以上正利差護城河，符合抗通縮吸納標準。";
+      } else if (unitSpread >= 0) {
+        verdictEl.textContent = "性價比中性：剛剛好打和無負利差，自住可考慮，長線投資宜再壓價爭取安全邊際。";
+      } else {
+        verdictEl.textContent = `現價偏貴（負利差 ${unitSpread.toFixed(2)}%）：扣除管理差餉後租金唔夠冚按息，建議按下方目標價大刀還價。`;
+      }
+
+      // 1. 打和防守價 (Net Yield == mortRate)
+      const breakevenHkd = mortRate > 0 ? annualNetRent / (mortRate / 100) : 0;
+      const breakevenSqft = breakevenHkd / area;
+      const breakevenCut = priceHkd > 0 ? ((breakevenHkd / priceHkd) - 1) * 100 : 0;
+      document.getElementById("outBreakevenPrice").textContent =
+        `${(breakevenHkd / 10000).toFixed(0)} 萬（$${Math.round(breakevenSqft).toLocaleString()} / 呎）`;
+      document.getElementById("outBreakevenCut").textContent =
+        breakevenCut < 0 ? `需劈價 ${breakevenCut.toFixed(1)}%` : "現價已達標";
+
+      // 2. 高性價比狙擊價 (Net Yield == mortRate + 1.0%)
+      const targetYield = mortRate + 1.0;
+      const sniperHkd = annualNetRent / (targetYield / 100);
+      const sniperSqft = sniperHkd / area;
+      const sniperCut = priceHkd > 0 ? ((sniperHkd / priceHkd) - 1) * 100 : 0;
+      document.getElementById("outSniperPrice").textContent =
+        `${(sniperHkd / 10000).toFixed(0)} 萬（$${Math.round(sniperSqft).toLocaleString()} / 呎）`;
+      document.getElementById("outSniperCut").textContent =
+        sniperCut < 0 ? `需劈價 ${sniperCut.toFixed(1)}%` : "現價已達標";
+    }
+
+    initPresets();
+    updateTopKpis();
+    renderDistrictCards();
+    renderMacroChart();
+    loadPreset(0);
+  </script>
 </body>
 </html>

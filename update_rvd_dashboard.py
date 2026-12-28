@@ -364,7 +364,7 @@ def build_market_payload():
     return payload
 
 
-def save_and_inject(payload, json_path="hk-sniper/market_data.json", html_path="hk-sniper/index.html"):
+def save_and_inject(payload, json_path="market_data.json", html_path="index.html"):
     Path(json_path).parent.mkdir(parents=True, exist_ok=True)
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)

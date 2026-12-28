@@ -1,8 +1,8 @@
 {
-  "name": "宏觀真實估值監測站 v5（左港樓・右美股）",
-  "short_name": "真實估值v5",
+  "name": "香港樓市去老化真實估值與筍盤狙擊系統",
+  "short_name": "港樓狙擊系統",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#060e19",
-  "theme_color": "#060e19"
+  "background_color": "#f8fafc",
+  "theme_color": "#f8fafc"
 }
