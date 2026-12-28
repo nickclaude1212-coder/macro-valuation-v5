@@ -592,8 +592,8 @@ function plotFiveBandMain(divId, hist, bands, lineColor, seriesName, annotations
     hoverinfo: "skip"
   }));
   traces.push({
-    x: dates, y: hist.map(r => r.index), mode: "lines+markers", name: seriesName,
-    marker: { size: 4, color: lineColor }, line: { color: lineColor, width: 2.7 },
+    x: dates, y: hist.map(r => r.index), mode: hist.length > 60 ? "lines" : "lines+markers", name: seriesName,
+    marker: { size: 4, color: lineColor }, line: { color: lineColor, width: hist.length > 60 ? 2.2 : 2.7 },
     hovertemplate: "%{x}<br>真實估值: <b>%{y:.1f} 點</b><extra></extra>"
   });
   const rightAnnots = bandDefs.map(b => ({
@@ -630,8 +630,10 @@ function renderHkColumn() {
   });
   document.getElementById("hkBannerTitle").textContent = `香港樓市｜${obj.name}真實估值`;
   const carryTxt = s.net_carry_pct >= 0 ? `+${s.net_carry_pct}% (供平過租)` : `${s.net_carry_pct}% (供貴過租)`;
+  const rvdExtra = s.price_idx ? ` ｜ RVD售價/租金指數 ${s.price_idx}/${s.rent_idx} (租售比 ${s.pr_z>=0?'+':''}${s.pr_z}σ)` : "";
+  const yieldTxt = s.net_yield_pct ? ` ｜ 淨回報 ${s.net_yield_pct}% (按息 ${s.mort_pct}%)` : "";
   document.getElementById("hkDescLine").textContent =
-    `呎價 HK$${s.sqft_hkd.toLocaleString()} ｜ 月供佔入息 DSR：${s.dsr_pct}% ｜ 樓價入息比：${s.pti_x}倍 ｜ 淨息差：${carryTxt}`;
+    `B類呎價 HK$${s.sqft_hkd.toLocaleString()} ｜ DSR ${s.dsr_pct}% ｜ 樓價入息比 ${s.pti_x}倍${yieldTxt} ｜ 淨息差 ${carryTxt}${rvdExtra}`;
   const zEl = document.getElementById("hkZHeadline");
   zEl.textContent = s.z_score >= 0 ? `高於去QE公允中樞 +${s.z_score.toFixed(2)}σ` : `低於去QE公允中樞 ${s.z_score.toFixed(2)}σ`;
   zEl.style.color = s.badge_color;
@@ -675,13 +677,16 @@ function renderHkColumn() {
     const r = regs[k], rs = r.summary;
     const zs = rs.z_score >= 0 ? `+${rs.z_score.toFixed(2)}σ` : `${rs.z_score.toFixed(2)}σ`;
     const fs = rs.implied_moves.to_fair > 0 ? `+${rs.implied_moves.to_fair}%` : `${rs.implied_moves.to_fair}%`;
+    const railSub = rs.core_railway_sqft ? `核心鐵路盤參考 HK$${rs.core_railway_sqft.toLocaleString()}` : "";
+    const nySub = rs.net_yield_b ? ` ｜ B類淨回報 ${rs.net_yield_b}%` : "";
     return `<div class="reg-card">
       <div class="reg-head">
         <span class="reg-name" style="color:${col};">${r.name}</span>
         <span class="reg-tag" style="color:${rs.badge_color};">${rs.rating} ${zs}</span>
       </div>
+      ${railSub ? `<div style="font-size:10.5px;color:#82c6ff;">${railSub}${nySub}</div>` : ""}
       <div class="reg-stats">
-        <div><div class="k">最新實用呎價</div><div class="v">HK$${rs.sqft_hkd.toLocaleString()}</div></div>
+        <div><div class="k">RVD官方B類呎價</div><div class="v">HK$${rs.sqft_hkd.toLocaleString()}</div></div>
         <div><div class="k">真實估值指數</div><div class="v">${rs.index_pts.toFixed(1)} 點</div></div>
         <div><div class="k">484呎月供DSR</div><div class="v" style="color:${rs.dsr_pct>=55?'#ffa940':'#ecf4ff'};">${rs.dsr_pct}%</div></div>
         <div><div class="k">回公允值變幅</div><div class="v" style="color:${rs.implied_moves.to_fair>=0?'#73d13d':'#ff7875'};">${fs}</div></div>
