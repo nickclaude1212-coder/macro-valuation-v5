@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-28 13:15 UTC",
-  "latest_ym": "2026-10",
-  "months_count": 358,
+  "updated_at": "2026-12-29 02:02 UTC",
+  "latest_ym": "2026-11",
+  "months_count": 359,
   "config": {
     "current_mortgage_rate": 3.375,
     "net_rent_factor": 0.78,
@@ -19,50 +19,50 @@
     }
   },
   "stats": {
-    "pr_mean": 140.72,
-    "pr_sd": 42.03,
-    "pr_minus_1sd": 98.69,
-    "pr_minus_1_5sd": 77.67,
+    "pr_mean": 140.74,
+    "pr_sd": 41.98,
+    "pr_minus_1sd": 98.76,
+    "pr_minus_1_5sd": 77.78,
     "spread_mean": -0.76,
     "spread_sd": 2.05,
-    "spread_plus_1sd": 1.3
+    "spread_plus_1sd": 1.29
   },
   "districts": {
     "HK": {
       "name": "港島區",
-      "data_ym": "2026-10",
-      "class_b_sqft": 14188.2,
-      "class_c_sqft": 18161.8,
-      "core_railway_sqft": 21300,
+      "data_ym": "2026-11",
+      "class_b_sqft": 14066.1,
+      "class_c_sqft": 15682.1,
+      "core_railway_sqft": 21100,
       "rent_b_sqft": 41.0,
       "rent_c_sqft": 42.6,
-      "gross_yield_b": 3.47,
-      "net_yield_b": 2.71,
-      "net_yield_c": 2.19
+      "gross_yield_b": 3.5,
+      "net_yield_b": 2.73,
+      "net_yield_c": 2.54
     },
     "KLN": {
       "name": "九龍區",
-      "data_ym": "2026-10",
-      "class_b_sqft": 13292.3,
-      "class_c_sqft": 15763.0,
-      "core_railway_sqft": 18800,
+      "data_ym": "2026-11",
+      "class_b_sqft": 12388.5,
+      "class_c_sqft": 16297.3,
+      "core_railway_sqft": 18600,
       "rent_b_sqft": 38.9,
       "rent_c_sqft": 42.5,
-      "gross_yield_b": 3.51,
-      "net_yield_b": 2.74,
-      "net_yield_c": 2.53
+      "gross_yield_b": 3.77,
+      "net_yield_b": 2.94,
+      "net_yield_c": 2.44
     },
     "NT": {
       "name": "新界區",
-      "data_ym": "2026-10",
-      "class_b_sqft": 9952.2,
-      "class_c_sqft": 11418.4,
-      "core_railway_sqft": 18000,
+      "data_ym": "2026-11",
+      "class_b_sqft": 9934.3,
+      "class_c_sqft": 11079.5,
+      "core_railway_sqft": 17850,
       "rent_b_sqft": 28.5,
       "rent_c_sqft": 28.4,
       "gross_yield_b": 3.44,
       "net_yield_b": 2.68,
-      "net_yield_c": 2.32
+      "net_yield_c": 2.4
     }
   },
   "series": [
@@ -92,7 +92,7 @@
       "mortgage_rate": 9.25,
       "carry_spread": -6.19,
       "pr_z": -0.48,
-      "spread_z": -2.64
+      "spread_z": -2.65
     },
     {
       "ym": "1997-03",
@@ -203,8 +203,8 @@
       "net_yield": 2.98,
       "mortgage_rate": 9.25,
       "carry_spread": -6.27,
-      "pr_z": -0.39,
-      "spread_z": -2.68
+      "pr_z": -0.4,
+      "spread_z": -2.69
     },
     {
       "ym": "1997-11",
@@ -259,7 +259,7 @@
       "net_yield": 3.35,
       "mortgage_rate": 9.75,
       "carry_spread": -6.4,
-      "pr_z": -0.72,
+      "pr_z": -0.73,
       "spread_z": -2.75
     },
     {
@@ -302,7 +302,7 @@
       "mortgage_rate": 9.75,
       "carry_spread": -6.31,
       "pr_z": -0.79,
-      "spread_z": -2.7
+      "spread_z": -2.71
     },
     {
       "ym": "1998-06",
@@ -315,7 +315,7 @@
       "net_yield": 3.78,
       "mortgage_rate": 9.75,
       "carry_spread": -5.97,
-      "pr_z": -1.02,
+      "pr_z": -1.03,
       "spread_z": -2.54
     },
     {
@@ -385,7 +385,7 @@
       "net_yield": 3.7,
       "mortgage_rate": 9.75,
       "carry_spread": -6.05,
-      "pr_z": -0.97,
+      "pr_z": -0.98,
       "spread_z": -2.58
     },
     {
@@ -399,7 +399,7 @@
       "net_yield": 3.57,
       "mortgage_rate": 9.75,
       "carry_spread": -6.18,
-      "pr_z": -0.88,
+      "pr_z": -0.89,
       "spread_z": -2.64
     },
     {
@@ -442,7 +442,7 @@
       "mortgage_rate": 8.5,
       "carry_spread": -4.98,
       "pr_z": -0.95,
-      "spread_z": -2.05
+      "spread_z": -2.06
     },
     {
       "ym": "1999-04",
@@ -456,7 +456,7 @@
       "mortgage_rate": 8.5,
       "carry_spread": -4.96,
       "pr_z": -0.94,
-      "spread_z": -2.04
+      "spread_z": -2.05
     },
     {
       "ym": "1999-05",
@@ -525,8 +525,8 @@
       "net_yield": 3.83,
       "mortgage_rate": 8.5,
       "carry_spread": -4.67,
-      "pr_z": -1.03,
-      "spread_z": -1.9
+      "pr_z": -1.04,
+      "spread_z": -1.91
     },
     {
       "ym": "1999-10",
@@ -553,7 +553,7 @@
       "net_yield": 3.84,
       "mortgage_rate": 8.5,
       "carry_spread": -4.66,
-      "pr_z": -1.04,
+      "pr_z": -1.05,
       "spread_z": -1.9
     },
     {
@@ -651,8 +651,8 @@
       "net_yield": 4.15,
       "mortgage_rate": 8.0,
       "carry_spread": -3.85,
-      "pr_z": -1.25,
-      "spread_z": -1.5
+      "pr_z": -1.26,
+      "spread_z": -1.51
     },
     {
       "ym": "2000-07",
@@ -805,7 +805,7 @@
       "net_yield": 4.41,
       "mortgage_rate": 5.25,
       "carry_spread": -0.84,
-      "pr_z": -1.37,
+      "pr_z": -1.38,
       "spread_z": -0.04
     },
     {
@@ -847,7 +847,7 @@
       "net_yield": 4.56,
       "mortgage_rate": 5.25,
       "carry_spread": -0.69,
-      "pr_z": -1.39,
+      "pr_z": -1.4,
       "spread_z": 0.03
     },
     {
@@ -876,7 +876,7 @@
       "mortgage_rate": 5.25,
       "carry_spread": -0.4,
       "pr_z": -1.46,
-      "spread_z": 0.17
+      "spread_z": 0.18
     },
     {
       "ym": "2001-11",
@@ -988,7 +988,7 @@
       "mortgage_rate": 3.25,
       "carry_spread": 1.14,
       "pr_z": -1.31,
-      "spread_z": 0.92
+      "spread_z": 0.93
     },
     {
       "ym": "2002-07",
@@ -1015,7 +1015,7 @@
       "net_yield": 4.73,
       "mortgage_rate": 3.25,
       "carry_spread": 1.48,
-      "pr_z": -1.38,
+      "pr_z": -1.39,
       "spread_z": 1.09
     },
     {
@@ -1043,7 +1043,7 @@
       "net_yield": 4.55,
       "mortgage_rate": 3.25,
       "carry_spread": 1.3,
-      "pr_z": -1.4,
+      "pr_z": -1.41,
       "spread_z": 1.0
     },
     {
@@ -1058,7 +1058,7 @@
       "mortgage_rate": 3.25,
       "carry_spread": 1.49,
       "pr_z": -1.39,
-      "spread_z": 1.09
+      "spread_z": 1.1
     },
     {
       "ym": "2002-12",
@@ -1099,7 +1099,7 @@
       "net_yield": 4.62,
       "mortgage_rate": 2.5,
       "carry_spread": 2.12,
-      "pr_z": -1.37,
+      "pr_z": -1.38,
       "spread_z": 1.4
     },
     {
@@ -1128,7 +1128,7 @@
       "mortgage_rate": 2.5,
       "carry_spread": 2.27,
       "pr_z": -1.44,
-      "spread_z": 1.47
+      "spread_z": 1.48
     },
     {
       "ym": "2003-05",
@@ -1169,7 +1169,7 @@
       "net_yield": 4.6,
       "mortgage_rate": 2.5,
       "carry_spread": 2.1,
-      "pr_z": -1.42,
+      "pr_z": -1.43,
       "spread_z": 1.39
     },
     {
@@ -1183,8 +1183,8 @@
       "net_yield": 4.79,
       "mortgage_rate": 2.5,
       "carry_spread": 2.29,
-      "pr_z": -1.41,
-      "spread_z": 1.48
+      "pr_z": -1.42,
+      "spread_z": 1.49
     },
     {
       "ym": "2003-09",
@@ -1198,7 +1198,7 @@
       "mortgage_rate": 2.5,
       "carry_spread": 1.9,
       "pr_z": -1.32,
-      "spread_z": 1.29
+      "spread_z": 1.3
     },
     {
       "ym": "2003-10",
@@ -1211,7 +1211,7 @@
       "net_yield": 4.18,
       "mortgage_rate": 2.5,
       "carry_spread": 1.68,
-      "pr_z": -1.24,
+      "pr_z": -1.25,
       "spread_z": 1.19
     },
     {
@@ -1239,8 +1239,8 @@
       "net_yield": 4.11,
       "mortgage_rate": 2.5,
       "carry_spread": 1.61,
-      "pr_z": -1.2,
-      "spread_z": 1.15
+      "pr_z": -1.21,
+      "spread_z": 1.16
     },
     {
       "ym": "2004-01",
@@ -1295,7 +1295,7 @@
       "net_yield": 3.5,
       "mortgage_rate": 2.35,
       "carry_spread": 1.15,
-      "pr_z": -0.89,
+      "pr_z": -0.9,
       "spread_z": 0.93
     },
     {
@@ -1365,7 +1365,7 @@
       "net_yield": 3.39,
       "mortgage_rate": 2.35,
       "carry_spread": 1.04,
-      "pr_z": -0.92,
+      "pr_z": -0.93,
       "spread_z": 0.88
     },
     {
@@ -1393,7 +1393,7 @@
       "net_yield": 3.29,
       "mortgage_rate": 2.35,
       "carry_spread": 0.94,
-      "pr_z": -0.9,
+      "pr_z": -0.91,
       "spread_z": 0.83
     },
     {
@@ -1463,7 +1463,7 @@
       "net_yield": 3.04,
       "mortgage_rate": 4.5,
       "carry_spread": -1.46,
-      "pr_z": -0.66,
+      "pr_z": -0.67,
       "spread_z": -0.34
     },
     {
@@ -1505,7 +1505,7 @@
       "net_yield": 3.14,
       "mortgage_rate": 4.5,
       "carry_spread": -1.36,
-      "pr_z": -0.82,
+      "pr_z": -0.83,
       "spread_z": -0.29
     },
     {
@@ -1589,8 +1589,8 @@
       "net_yield": 3.33,
       "mortgage_rate": 5.25,
       "carry_spread": -1.92,
-      "pr_z": -0.92,
-      "spread_z": -0.56
+      "pr_z": -0.93,
+      "spread_z": -0.57
     },
     {
       "ym": "2006-02",
@@ -1603,7 +1603,7 @@
       "net_yield": 3.21,
       "mortgage_rate": 5.25,
       "carry_spread": -2.04,
-      "pr_z": -0.92,
+      "pr_z": -0.93,
       "spread_z": -0.62
     },
     {
@@ -1618,7 +1618,7 @@
       "mortgage_rate": 5.25,
       "carry_spread": -1.96,
       "pr_z": -0.88,
-      "spread_z": -0.58
+      "spread_z": -0.59
     },
     {
       "ym": "2006-04",
@@ -1757,7 +1757,7 @@
       "net_yield": 3.38,
       "mortgage_rate": 4.5,
       "carry_spread": -1.12,
-      "pr_z": -0.97,
+      "pr_z": -0.98,
       "spread_z": -0.18
     },
     {
@@ -1771,8 +1771,8 @@
       "net_yield": 3.34,
       "mortgage_rate": 4.5,
       "carry_spread": -1.16,
-      "pr_z": -0.94,
-      "spread_z": -0.19
+      "pr_z": -0.95,
+      "spread_z": -0.2
     },
     {
       "ym": "2007-03",
@@ -1785,7 +1785,7 @@
       "net_yield": 3.42,
       "mortgage_rate": 4.5,
       "carry_spread": -1.08,
-      "pr_z": -0.94,
+      "pr_z": -0.95,
       "spread_z": -0.16
     },
     {
@@ -1813,7 +1813,7 @@
       "net_yield": 3.29,
       "mortgage_rate": 4.5,
       "carry_spread": -1.21,
-      "pr_z": -0.95,
+      "pr_z": -0.96,
       "spread_z": -0.22
     },
     {
@@ -1855,7 +1855,7 @@
       "net_yield": 3.37,
       "mortgage_rate": 4.5,
       "carry_spread": -1.13,
-      "pr_z": -0.96,
+      "pr_z": -0.97,
       "spread_z": -0.18
     },
     {
@@ -1925,7 +1925,7 @@
       "net_yield": 2.97,
       "mortgage_rate": 2.75,
       "carry_spread": 0.22,
-      "pr_z": -0.74,
+      "pr_z": -0.75,
       "spread_z": 0.48
     },
     {
@@ -1940,7 +1940,7 @@
       "mortgage_rate": 2.75,
       "carry_spread": 0.36,
       "pr_z": -0.76,
-      "spread_z": 0.54
+      "spread_z": 0.55
     },
     {
       "ym": "2008-03",
@@ -2023,7 +2023,7 @@
       "net_yield": 3.88,
       "mortgage_rate": 2.75,
       "carry_spread": 1.13,
-      "pr_z": -0.93,
+      "pr_z": -0.94,
       "spread_z": 0.92
     },
     {
@@ -2080,7 +2080,7 @@
       "mortgage_rate": 2.75,
       "carry_spread": 0.4,
       "pr_z": -0.81,
-      "spread_z": 0.56
+      "spread_z": 0.57
     },
     {
       "ym": "2009-01",
@@ -2108,7 +2108,7 @@
       "mortgage_rate": 1.6,
       "carry_spread": 1.49,
       "pr_z": -0.63,
-      "spread_z": 1.09
+      "spread_z": 1.1
     },
     {
       "ym": "2009-03",
@@ -2135,7 +2135,7 @@
       "net_yield": 2.71,
       "mortgage_rate": 1.6,
       "carry_spread": 1.11,
-      "pr_z": -0.47,
+      "pr_z": -0.48,
       "spread_z": 0.91
     },
     {
@@ -2150,7 +2150,7 @@
       "mortgage_rate": 1.6,
       "carry_spread": 1.12,
       "pr_z": -0.45,
-      "spread_z": 0.91
+      "spread_z": 0.92
     },
     {
       "ym": "2009-06",
@@ -2178,7 +2178,7 @@
       "mortgage_rate": 1.6,
       "carry_spread": 1.18,
       "pr_z": -0.38,
-      "spread_z": 0.94
+      "spread_z": 0.95
     },
     {
       "ym": "2009-08",
@@ -2192,7 +2192,7 @@
       "mortgage_rate": 1.6,
       "carry_spread": 1.16,
       "pr_z": -0.38,
-      "spread_z": 0.93
+      "spread_z": 0.94
     },
     {
       "ym": "2009-09",
@@ -2248,7 +2248,7 @@
       "mortgage_rate": 1.6,
       "carry_spread": 1.16,
       "pr_z": -0.44,
-      "spread_z": 0.93
+      "spread_z": 0.94
     },
     {
       "ym": "2010-01",
@@ -2262,7 +2262,7 @@
       "mortgage_rate": 1.5,
       "carry_spread": 1.14,
       "pr_z": -0.37,
-      "spread_z": 0.92
+      "spread_z": 0.93
     },
     {
       "ym": "2010-02",
@@ -2359,7 +2359,7 @@
       "net_yield": 2.89,
       "mortgage_rate": 1.5,
       "carry_spread": 1.39,
-      "pr_z": -0.32,
+      "pr_z": -0.33,
       "spread_z": 1.05
     },
     {
@@ -2402,7 +2402,7 @@
       "mortgage_rate": 1.5,
       "carry_spread": 1.2,
       "pr_z": -0.29,
-      "spread_z": 0.95
+      "spread_z": 0.96
     },
     {
       "ym": "2010-12",
@@ -2472,7 +2472,7 @@
       "mortgage_rate": 1.85,
       "carry_spread": 0.75,
       "pr_z": -0.03,
-      "spread_z": 0.73
+      "spread_z": 0.74
     },
     {
       "ym": "2011-05",
@@ -2542,7 +2542,7 @@
       "mortgage_rate": 1.85,
       "carry_spread": 0.75,
       "pr_z": -0.13,
-      "spread_z": 0.73
+      "spread_z": 0.74
     },
     {
       "ym": "2011-10",
@@ -2612,7 +2612,7 @@
       "mortgage_rate": 2.15,
       "carry_spread": 0.4,
       "pr_z": -0.07,
-      "spread_z": 0.56
+      "spread_z": 0.57
     },
     {
       "ym": "2012-03",
@@ -2709,7 +2709,7 @@
       "net_yield": 2.26,
       "mortgage_rate": 2.15,
       "carry_spread": 0.11,
-      "pr_z": 0.17,
+      "pr_z": 0.16,
       "spread_z": 0.42
     },
     {
@@ -2780,7 +2780,7 @@
       "mortgage_rate": 2.15,
       "carry_spread": -0.01,
       "pr_z": 0.4,
-      "spread_z": 0.36
+      "spread_z": 0.37
     },
     {
       "ym": "2013-03",
@@ -3213,7 +3213,7 @@
       "net_yield": 2.35,
       "mortgage_rate": 2.15,
       "carry_spread": 0.2,
-      "pr_z": 0.75,
+      "pr_z": 0.76,
       "spread_z": 0.47
     },
     {
@@ -3283,7 +3283,7 @@
       "net_yield": 2.34,
       "mortgage_rate": 2.15,
       "carry_spread": 0.19,
-      "pr_z": 0.62,
+      "pr_z": 0.63,
       "spread_z": 0.46
     },
     {
@@ -3409,7 +3409,7 @@
       "net_yield": 2.29,
       "mortgage_rate": 2.15,
       "carry_spread": 0.14,
-      "pr_z": 0.89,
+      "pr_z": 0.9,
       "spread_z": 0.44
     },
     {
@@ -3423,7 +3423,7 @@
       "net_yield": 2.31,
       "mortgage_rate": 2.15,
       "carry_spread": 0.16,
-      "pr_z": 0.86,
+      "pr_z": 0.87,
       "spread_z": 0.45
     },
     {
@@ -3480,7 +3480,7 @@
       "mortgage_rate": 2.15,
       "carry_spread": -0.01,
       "pr_z": 1.02,
-      "spread_z": 0.36
+      "spread_z": 0.37
     },
     {
       "ym": "2017-05",
@@ -3535,7 +3535,7 @@
       "net_yield": 2.23,
       "mortgage_rate": 2.15,
       "carry_spread": 0.08,
-      "pr_z": 1.0,
+      "pr_z": 1.01,
       "spread_z": 0.41
     },
     {
@@ -3577,7 +3577,7 @@
       "net_yield": 2.17,
       "mortgage_rate": 2.15,
       "carry_spread": 0.02,
-      "pr_z": 1.06,
+      "pr_z": 1.07,
       "spread_z": 0.38
     },
     {
@@ -3899,7 +3899,7 @@
       "net_yield": 1.95,
       "mortgage_rate": 2.5,
       "carry_spread": -0.55,
-      "pr_z": 1.3,
+      "pr_z": 1.31,
       "spread_z": 0.1
     },
     {
@@ -3955,7 +3955,7 @@
       "net_yield": 1.94,
       "mortgage_rate": 1.65,
       "carry_spread": 0.29,
-      "pr_z": 1.45,
+      "pr_z": 1.46,
       "spread_z": 0.51
     },
     {
@@ -3983,7 +3983,7 @@
       "net_yield": 1.85,
       "mortgage_rate": 1.65,
       "carry_spread": 0.2,
-      "pr_z": 1.64,
+      "pr_z": 1.65,
       "spread_z": 0.47
     },
     {
@@ -3997,7 +3997,7 @@
       "net_yield": 1.85,
       "mortgage_rate": 1.65,
       "carry_spread": 0.2,
-      "pr_z": 1.82,
+      "pr_z": 1.83,
       "spread_z": 0.47
     },
     {
@@ -4081,7 +4081,7 @@
       "net_yield": 1.87,
       "mortgage_rate": 1.65,
       "carry_spread": 0.22,
-      "pr_z": 1.72,
+      "pr_z": 1.73,
       "spread_z": 0.48
     },
     {
@@ -4193,7 +4193,7 @@
       "net_yield": 1.78,
       "mortgage_rate": 1.5,
       "carry_spread": 0.28,
-      "pr_z": 1.9,
+      "pr_z": 1.91,
       "spread_z": 0.51
     },
     {
@@ -4222,7 +4222,7 @@
       "mortgage_rate": 1.5,
       "carry_spread": 0.36,
       "pr_z": 1.79,
-      "spread_z": 0.54
+      "spread_z": 0.55
     },
     {
       "ym": "2021-10",
@@ -4235,7 +4235,7 @@
       "net_yield": 1.87,
       "mortgage_rate": 1.5,
       "carry_spread": 0.37,
-      "pr_z": 1.76,
+      "pr_z": 1.77,
       "spread_z": 0.55
     },
     {
@@ -4264,7 +4264,7 @@
       "mortgage_rate": 1.5,
       "carry_spread": 0.38,
       "pr_z": 1.78,
-      "spread_z": 0.55
+      "spread_z": 0.56
     },
     {
       "ym": "2022-01",
@@ -4375,7 +4375,7 @@
       "net_yield": 1.94,
       "mortgage_rate": 2.75,
       "carry_spread": -0.81,
-      "pr_z": 1.53,
+      "pr_z": 1.54,
       "spread_z": -0.02
     },
     {
@@ -4459,8 +4459,8 @@
       "net_yield": 1.94,
       "mortgage_rate": 3.88,
       "carry_spread": -1.94,
-      "pr_z": 1.36,
-      "spread_z": -0.57
+      "pr_z": 1.37,
+      "spread_z": -0.58
     },
     {
       "ym": "2023-03",
@@ -4474,7 +4474,7 @@
       "mortgage_rate": 3.88,
       "carry_spread": -1.94,
       "pr_z": 1.41,
-      "spread_z": -0.57
+      "spread_z": -0.58
     },
     {
       "ym": "2023-04",
@@ -4488,7 +4488,7 @@
       "mortgage_rate": 3.88,
       "carry_spread": -1.92,
       "pr_z": 1.37,
-      "spread_z": -0.56
+      "spread_z": -0.57
     },
     {
       "ym": "2023-05",
@@ -4684,7 +4684,7 @@
       "mortgage_rate": 3.88,
       "carry_spread": -1.55,
       "pr_z": 0.39,
-      "spread_z": -0.38
+      "spread_z": -0.39
     },
     {
       "ym": "2024-07",
@@ -5039,12 +5039,12 @@
     {
       "ym": "2026-08",
       "price_idx": 320.2,
-      "rent_idx": 211.4,
+      "rent_idx": 211.1,
       "price_norm97": 224.4,
-      "rent_norm97": 165.9,
-      "pr_ratio": 151.47,
-      "gross_yield": 3.26,
-      "net_yield": 2.54,
+      "rent_norm97": 165.7,
+      "pr_ratio": 151.68,
+      "gross_yield": 3.27,
+      "net_yield": 2.55,
       "mortgage_rate": 3.375,
       "carry_spread": -0.83,
       "pr_z": 0.26,
@@ -5053,62 +5053,76 @@
     {
       "ym": "2026-09",
       "price_idx": 320.9,
-      "rent_idx": 212.2,
+      "rent_idx": 211.8,
       "price_norm97": 224.9,
-      "rent_norm97": 166.6,
-      "pr_ratio": 151.23,
+      "rent_norm97": 166.2,
+      "pr_ratio": 151.51,
       "gross_yield": 3.18,
       "net_yield": 2.48,
       "mortgage_rate": 3.375,
       "carry_spread": -0.89,
-      "pr_z": 0.25,
+      "pr_z": 0.26,
       "spread_z": -0.06
     },
     {
       "ym": "2026-10",
-      "price_idx": 319.0,
-      "rent_idx": 213.2,
-      "price_norm97": 223.5,
-      "rent_norm97": 167.3,
-      "pr_ratio": 149.62,
-      "gross_yield": 3.24,
-      "net_yield": 2.53,
+      "price_idx": 318.2,
+      "rent_idx": 213.6,
+      "price_norm97": 223.0,
+      "rent_norm97": 167.7,
+      "pr_ratio": 148.97,
+      "gross_yield": 3.26,
+      "net_yield": 2.54,
       "mortgage_rate": 3.375,
-      "carry_spread": -0.85,
-      "pr_z": 0.21,
-      "spread_z": -0.04
+      "carry_spread": -0.83,
+      "pr_z": 0.2,
+      "spread_z": -0.03
+    },
+    {
+      "ym": "2026-11",
+      "price_idx": 315.9,
+      "rent_idx": 213.8,
+      "price_norm97": 221.4,
+      "rent_norm97": 167.8,
+      "pr_ratio": 147.75,
+      "gross_yield": 3.21,
+      "net_yield": 2.5,
+      "mortgage_rate": 3.375,
+      "carry_spread": -0.87,
+      "pr_z": 0.17,
+      "spread_z": -0.05
     }
   ],
   "us_market": {
     "bands": {
-      "p2": 241.0,
-      "p1": 155.2,
+      "p2": 243.7,
+      "p1": 156.1,
       "tr": 100.0,
-      "m1": 64.4,
-      "m2": 41.5
+      "m1": 64.1,
+      "m2": 41.0
     },
     "summary": {
-      "as_of": "2026/12/24",
-      "index_pts": 222.8,
-      "z_score": 1.82,
+      "as_of": "2026/12/28",
+      "index_pts": 223.4,
+      "z_score": 1.81,
       "rating": "高度高估",
       "badge_color": "#ea580c",
-      "cape": 38.4,
-      "ey_pct": 2.6,
-      "us10y_pct": 4.98,
-      "erp_pct": -2.38,
+      "cape": 38.3,
+      "ey_pct": 2.61,
+      "us10y_pct": 5.04,
+      "erp_pct": -2.43,
       "implied_moves": {
-        "to_p1": -30.3,
-        "to_fair": -55.1,
-        "to_m1": -71.1,
-        "to_m2": -81.4
+        "to_p1": -30.1,
+        "to_fair": -55.2,
+        "to_m1": -71.3,
+        "to_m2": -81.6
       }
     },
     "history": [
       {
         "date": "1960-06-30",
         "index": 93.0,
-        "z_score": -0.17,
+        "z_score": -0.16,
         "cape": 17.2,
         "ey_pct": 5.81,
         "us10y_pct": 4.1,
@@ -5126,7 +5140,7 @@
       {
         "date": "1968-09-30",
         "index": 147.6,
-        "z_score": 0.89,
+        "z_score": 0.87,
         "cape": 24.1,
         "ey_pct": 4.15,
         "us10y_pct": 5.7,
@@ -5144,7 +5158,7 @@
       {
         "date": "1973-01-31",
         "index": 121.3,
-        "z_score": 0.44,
+        "z_score": 0.43,
         "cape": 18.7,
         "ey_pct": 5.35,
         "us10y_pct": 6.5,
@@ -5153,7 +5167,7 @@
       {
         "date": "1974-10-31",
         "index": 68.0,
-        "z_score": -0.88,
+        "z_score": -0.87,
         "cape": 9.8,
         "ey_pct": 10.2,
         "us10y_pct": 7.9,
@@ -5162,7 +5176,7 @@
       {
         "date": "1978-06-30",
         "index": 64.5,
-        "z_score": -1.0,
+        "z_score": -0.98,
         "cape": 9.3,
         "ey_pct": 10.75,
         "us10y_pct": 8.6,
@@ -5171,7 +5185,7 @@
       {
         "date": "1982-07-31",
         "index": 45.8,
-        "z_score": -1.78,
+        "z_score": -1.75,
         "cape": 6.6,
         "ey_pct": 15.15,
         "us10y_pct": 13.9,
@@ -5198,7 +5212,7 @@
       {
         "date": "1995-06-30",
         "index": 141.0,
-        "z_score": 0.78,
+        "z_score": 0.77,
         "cape": 22.2,
         "ey_pct": 4.5,
         "us10y_pct": 6.2,
@@ -5207,7 +5221,7 @@
       {
         "date": "2000-03-31",
         "index": 280.7,
-        "z_score": 2.35,
+        "z_score": 2.32,
         "cape": 44.2,
         "ey_pct": 2.26,
         "us10y_pct": 6.2,
@@ -5225,7 +5239,7 @@
       {
         "date": "2007-10-31",
         "index": 152.5,
-        "z_score": 0.96,
+        "z_score": 0.95,
         "cape": 27.3,
         "ey_pct": 3.66,
         "us10y_pct": 4.5,
@@ -5234,7 +5248,7 @@
       {
         "date": "2009-02-28",
         "index": 65.3,
-        "z_score": -0.97,
+        "z_score": -0.96,
         "cape": 13.3,
         "ey_pct": 7.52,
         "us10y_pct": 3.0,
@@ -5252,7 +5266,7 @@
       {
         "date": "2018-09-30",
         "index": 160.1,
-        "z_score": 1.07,
+        "z_score": 1.06,
         "cape": 32.6,
         "ey_pct": 3.07,
         "us10y_pct": 3.0,
@@ -5270,7 +5284,7 @@
       {
         "date": "2021-11-30",
         "index": 180.8,
-        "z_score": 1.35,
+        "z_score": 1.33,
         "cape": 38.6,
         "ey_pct": 2.59,
         "us10y_pct": 1.5,
@@ -5279,7 +5293,7 @@
       {
         "date": "2022-10-31",
         "index": 146.5,
-        "z_score": 0.87,
+        "z_score": 0.86,
         "cape": 27.1,
         "ey_pct": 3.69,
         "us10y_pct": 4.1,
@@ -5288,7 +5302,7 @@
       {
         "date": "2024-06-30",
         "index": 193.4,
-        "z_score": 1.5,
+        "z_score": 1.48,
         "cape": 35.2,
         "ey_pct": 2.84,
         "us10y_pct": 4.3,
@@ -5297,7 +5311,7 @@
       {
         "date": "2026-05-31",
         "index": 220.5,
-        "z_score": 1.8,
+        "z_score": 1.78,
         "cape": 39.8,
         "ey_pct": 2.51,
         "us10y_pct": 4.4,
@@ -5306,7 +5320,7 @@
       {
         "date": "2026-11-30",
         "index": 202.8,
-        "z_score": 1.61,
+        "z_score": 1.59,
         "cape": 36.9,
         "ey_pct": 2.71,
         "us10y_pct": 4.3,
@@ -5315,11 +5329,20 @@
       {
         "date": "2026-12-24",
         "index": 222.8,
-        "z_score": 1.82,
+        "z_score": 1.8,
         "cape": 38.4,
         "ey_pct": 2.6,
         "us10y_pct": 4.98,
         "erp_pct": -2.38
+      },
+      {
+        "date": "2026-12-28",
+        "index": 223.4,
+        "z_score": 1.81,
+        "cape": 38.3,
+        "ey_pct": 2.61,
+        "us10y_pct": 5.04,
+        "erp_pct": -2.43
       }
     ]
   }
