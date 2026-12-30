@@ -1,7 +1,9 @@
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+HKT = timezone(timedelta(hours=8))
 from io import BytesIO
 from pathlib import Path
 
@@ -314,7 +316,7 @@ def build_hk_payload():
         }
 
     return {
-        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "updated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M HKT"),
         "latest_ym": series[-1]["ym"],
         "months_count": len(series),
         "config": CONFIG,
