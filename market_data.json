@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29 02:02 UTC",
+  "updated_at": "2026-12-30 01:17 UTC",
   "latest_ym": "2026-11",
   "months_count": 359,
   "config": {
@@ -34,11 +34,11 @@
       "class_b_sqft": 14066.1,
       "class_c_sqft": 15682.1,
       "core_railway_sqft": 21100,
-      "rent_b_sqft": 41.0,
-      "rent_c_sqft": 42.6,
-      "gross_yield_b": 3.5,
-      "net_yield_b": 2.73,
-      "net_yield_c": 2.54
+      "rent_b_sqft": 42.3,
+      "rent_c_sqft": 48.3,
+      "gross_yield_b": 3.61,
+      "net_yield_b": 2.82,
+      "net_yield_c": 2.89
     },
     "KLN": {
       "name": "九龍區",
@@ -46,11 +46,11 @@
       "class_b_sqft": 12388.5,
       "class_c_sqft": 16297.3,
       "core_railway_sqft": 18600,
-      "rent_b_sqft": 38.9,
-      "rent_c_sqft": 42.5,
-      "gross_yield_b": 3.77,
-      "net_yield_b": 2.94,
-      "net_yield_c": 2.44
+      "rent_b_sqft": 40.3,
+      "rent_c_sqft": 40.6,
+      "gross_yield_b": 3.9,
+      "net_yield_b": 3.04,
+      "net_yield_c": 2.33
     },
     "NT": {
       "name": "新界區",
@@ -58,11 +58,11 @@
       "class_b_sqft": 9934.3,
       "class_c_sqft": 11079.5,
       "core_railway_sqft": 17850,
-      "rent_b_sqft": 28.5,
-      "rent_c_sqft": 28.4,
-      "gross_yield_b": 3.44,
-      "net_yield_b": 2.68,
-      "net_yield_c": 2.4
+      "rent_b_sqft": 28.1,
+      "rent_c_sqft": 27.6,
+      "gross_yield_b": 3.39,
+      "net_yield_b": 2.64,
+      "net_yield_c": 2.33
     }
   },
   "series": [
@@ -1240,7 +1240,7 @@
       "mortgage_rate": 2.5,
       "carry_spread": 1.61,
       "pr_z": -1.21,
-      "spread_z": 1.16
+      "spread_z": 1.15
     },
     {
       "ym": "2004-01",
@@ -5043,8 +5043,8 @@
       "price_norm97": 224.4,
       "rent_norm97": 165.7,
       "pr_ratio": 151.68,
-      "gross_yield": 3.27,
-      "net_yield": 2.55,
+      "gross_yield": 3.26,
+      "net_yield": 2.54,
       "mortgage_rate": 3.375,
       "carry_spread": -0.83,
       "pr_z": 0.26,
@@ -5057,12 +5057,12 @@
       "price_norm97": 224.9,
       "rent_norm97": 166.2,
       "pr_ratio": 151.51,
-      "gross_yield": 3.18,
-      "net_yield": 2.48,
+      "gross_yield": 3.15,
+      "net_yield": 2.46,
       "mortgage_rate": 3.375,
-      "carry_spread": -0.89,
+      "carry_spread": -0.92,
       "pr_z": 0.26,
-      "spread_z": -0.06
+      "spread_z": -0.08
     },
     {
       "ym": "2026-10",
@@ -5071,12 +5071,12 @@
       "price_norm97": 223.0,
       "rent_norm97": 167.7,
       "pr_ratio": 148.97,
-      "gross_yield": 3.26,
-      "net_yield": 2.54,
+      "gross_yield": 3.25,
+      "net_yield": 2.53,
       "mortgage_rate": 3.375,
-      "carry_spread": -0.83,
+      "carry_spread": -0.84,
       "pr_z": 0.2,
-      "spread_z": -0.03
+      "spread_z": -0.04
     },
     {
       "ym": "2026-11",
@@ -5085,37 +5085,37 @@
       "price_norm97": 221.4,
       "rent_norm97": 167.8,
       "pr_ratio": 147.75,
-      "gross_yield": 3.21,
-      "net_yield": 2.5,
+      "gross_yield": 3.43,
+      "net_yield": 2.68,
       "mortgage_rate": 3.375,
-      "carry_spread": -0.87,
+      "carry_spread": -0.7,
       "pr_z": 0.17,
-      "spread_z": -0.05
+      "spread_z": 0.03
     }
   ],
   "us_market": {
     "bands": {
-      "p2": 243.7,
+      "p2": 243.6,
       "p1": 156.1,
       "tr": 100.0,
       "m1": 64.1,
-      "m2": 41.0
+      "m2": 41.1
     },
     "summary": {
-      "as_of": "2026/12/28",
-      "index_pts": 223.4,
-      "z_score": 1.81,
+      "as_of": "2026/12/29",
+      "index_pts": 222.7,
+      "z_score": 1.8,
       "rating": "高度高估",
       "badge_color": "#ea580c",
-      "cape": 38.3,
-      "ey_pct": 2.61,
+      "cape": 38.2,
+      "ey_pct": 2.62,
       "us10y_pct": 5.04,
-      "erp_pct": -2.43,
+      "erp_pct": -2.42,
       "implied_moves": {
-        "to_p1": -30.1,
-        "to_fair": -55.2,
-        "to_m1": -71.3,
-        "to_m2": -81.6
+        "to_p1": -29.9,
+        "to_fair": -55.1,
+        "to_m1": -71.2,
+        "to_m2": -81.5
       }
     },
     "history": [
@@ -5176,7 +5176,7 @@
       {
         "date": "1978-06-30",
         "index": 64.5,
-        "z_score": -0.98,
+        "z_score": -0.99,
         "cape": 9.3,
         "ey_pct": 10.75,
         "us10y_pct": 8.6,
@@ -5185,7 +5185,7 @@
       {
         "date": "1982-07-31",
         "index": 45.8,
-        "z_score": -1.75,
+        "z_score": -1.76,
         "cape": 6.6,
         "ey_pct": 15.15,
         "us10y_pct": 13.9,
@@ -5336,13 +5336,13 @@
         "erp_pct": -2.38
       },
       {
-        "date": "2026-12-28",
-        "index": 223.4,
-        "z_score": 1.81,
-        "cape": 38.3,
-        "ey_pct": 2.61,
+        "date": "2026-12-29",
+        "index": 222.7,
+        "z_score": 1.8,
+        "cape": 38.2,
+        "ey_pct": 2.62,
         "us10y_pct": 5.04,
-        "erp_pct": -2.43
+        "erp_pct": -2.42
       }
     ]
   }
