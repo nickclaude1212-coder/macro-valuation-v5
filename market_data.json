@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 09:14 HKT",
+  "updated_at": "2027-01-01 09:23 HKT",
   "latest_ym": "2026-11",
   "months_count": 359,
   "config": {
@@ -5095,27 +5095,27 @@
   ],
   "us_market": {
     "bands": {
-      "p2": 243.5,
+      "p2": 243.2,
       "p1": 156.0,
       "tr": 100.0,
       "m1": 64.1,
       "m2": 41.1
     },
     "summary": {
-      "as_of": "2026/12/30",
-      "index_pts": 221.3,
-      "z_score": 1.79,
+      "as_of": "2026/12/31",
+      "index_pts": 219.2,
+      "z_score": 1.77,
       "rating": "高度高估",
       "badge_color": "#ea580c",
-      "cape": 37.9,
-      "ey_pct": 2.64,
-      "us10y_pct": 5.07,
-      "erp_pct": -2.43,
+      "cape": 37.5,
+      "ey_pct": 2.66,
+      "us10y_pct": 5.06,
+      "erp_pct": -2.4,
       "implied_moves": {
-        "to_p1": -29.5,
-        "to_fair": -54.8,
-        "to_m1": -71.0,
-        "to_m2": -81.4
+        "to_p1": -28.8,
+        "to_fair": -54.4,
+        "to_m1": -70.8,
+        "to_m2": -81.2
       }
     },
     "history": [
@@ -5336,13 +5336,13 @@
         "erp_pct": -2.38
       },
       {
-        "date": "2026-12-30",
-        "index": 221.3,
-        "z_score": 1.79,
-        "cape": 37.9,
-        "ey_pct": 2.64,
-        "us10y_pct": 5.07,
-        "erp_pct": -2.43
+        "date": "2026-12-31",
+        "index": 219.2,
+        "z_score": 1.77,
+        "cape": 37.5,
+        "ey_pct": 2.66,
+        "us10y_pct": 5.06,
+        "erp_pct": -2.4
       }
     ]
   }
